@@ -139,7 +139,7 @@ function addLimb(parent,a,b,r1,r2,mat){const A=new THREE.Vector3(...a),B=new THR
 function makeOperative(parent,index,scale=1){
  const c=OPERATIVES[index],g=new THREE.Group();parent.add(g);g.scale.setScalar(scale);
  const female=c.gender==='F';
- const skin=makeMat(c.skin,.82),coat=makeMat(c.coat,.72),pants=makeMat(0x242728,.84),boots=makeMat(0x141517,.6,.12),hair=makeMat(c.hair,.9),gear=makeMat(0x15191b,.55,.12),accent=makeMat(c.accent,.42,.18),rubber=makeMat(0x101416,.88);
+ const skin=makeMat(c.skin,.82),coat=makeMat(c.coat,.72),pants=makeMat(0x242728,.84),boots=makeMat(0x141517,.6,.12),hair=makeMat(c.hair,.9),gear=makeMat(0x15191b,.55,.12),accent=makeMat(c.accent,.42,.18),rubber=makeMat(0x101416,.88),metal=makeMat(0x5d5d57,.34,.75);
  const addCapsule=(x,y,z,r,len,mat,stretch=[1,1,1])=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),mat);m.position.set(x,y,z);m.scale.set(...stretch);g.add(m);return m};
  // Layered field jacket, shaped torso and raised collar.
  addCapsule(0,1.25,0,female?.235:.27,.48,coat,[female?.93:1.04,1,.78]);
@@ -152,7 +152,7 @@ function makeOperative(parent,index,scale=1){
   const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),coat);shoulder.scale.set(1,.72,.9);shoulder.position.set(side*(female?.27:.31),1.48,0);g.add(shoulder);
   const pouch=addBox(g,side*.17,1.23,-.225,.14,.17,.055,gear);pouch.rotation.z=side*.05;
   addBox(g,side*.17,1.23,-.258,.115,.025,.018,accent);
-  const radio=addBox(g,side*.26,1.38,-.19,.075,.14,.06,metalMat());
+  const radio=addBox(g,side*.26,1.38,-.19,.075,.14,.06,metal);
   radio.rotation.z=side*.08;
  }
  // Neck, face, ears and a distinct haircut for each operative.
