@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#08090b">
-  <meta name="game-build" content="04.5-prep-lobby-final">
+  <meta name="game-build" content="04.6-prep-lobby-final">
   <meta name="description" content="SAW WITH HAMOOD — لعبة رعب وألغاز من تصميم محمد الشهراني">
   <title>SAW WITH HAMOOD</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -92,7 +92,7 @@
       .signature{display:none!important}
 
     /* BUILD 04 — three-column preparation lobby and wardrobe */
-    .prep-lobby{display:block!important;overflow:hidden;padding:0;background:linear-gradient(90deg,rgba(5,6,7,.88),rgba(7,7,8,.24) 48%,rgba(5,6,7,.9));}
+    .prep-lobby{overflow:hidden;padding:0;background:linear-gradient(90deg,rgba(5,6,7,.88),rgba(7,7,8,.24) 48%,rgba(5,6,7,.9));}.prep-lobby.active{display:block;}
     .prep-topbar{position:absolute;top:calc(10px + var(--safeT));left:clamp(12px,2vw,32px);right:clamp(12px,2vw,32px);height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #947b5c55;z-index:2;pointer-events:auto}
     .prep-brand{display:flex;align-items:center;gap:11px;font:13px Impact,Arial,sans-serif;letter-spacing:2px;direction:ltr;color:#e9e0d3}
     .prep-brand small{display:block;color:#928777;font:8px Arial;letter-spacing:3px;margin-top:4px}
@@ -354,5 +354,5 @@
   <div id="modalRoot" class="screen center" style="z-index:20;background:#000b"></div><div class="signature">Mohammed Al‑Shahrani | @nqf</div>
   
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
-  <script type="module" src="./src/game.js?v=20261222-13"></script>
+  <script type="module" src="./src/game.js?v=20261222-14"></script>
 </body></html>
