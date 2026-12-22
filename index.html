@@ -14,13 +14,120 @@
     #gameUI{position:fixed;inset:0;z-index:2;display:none;pointer-events:none}#gameUI.active{display:block}#gameUI button,#gameUI .joystick,#gameUI #lookArea{pointer-events:auto}.hud{position:absolute;top:calc(9px + var(--safeT));left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;direction:ltr}.hud-box{min-width:90px;padding:8px 11px;text-align:center;background:#060708d9;border:1px solid #6a292d;backdrop-filter:blur(6px)}.hud-label{font-size:9px;color:#b8aa9b;letter-spacing:2px}.timer{font:30px Impact,sans-serif;color:#ef464b;direction:ltr}.timer.urgent{animation:pulse .55s infinite}@keyframes pulse{50%{color:#fff;text-shadow:0 0 15px #f00}}.stage-label{font-size:12px}.objective{position:absolute;right:10px;top:calc(70px + var(--safeT));width:min(310px,73vw);padding:10px 12px;background:#08090bdb;border-right:2px solid var(--red);font-size:12px;line-height:1.7}.interact{position:absolute;bottom:calc(96px + var(--safeB));left:50%;transform:translateX(-50%);border:1px solid #b17a67;background:#241417eF;padding:12px 20px;border-radius:30px;font-weight:bold;min-width:130px;display:none}.interact.show{display:block}.flash-toggle{position:absolute;left:13px;bottom:calc(105px + var(--safeB));border:1px solid #786b5e;background:#080a0bdc;border-radius:50%;width:48px;height:48px;font-size:20px}.flash-toggle.off{opacity:.55}.battery{position:absolute;left:15px;bottom:calc(160px + var(--safeB));width:102px;background:#090a0bd9;border:1px solid #574941;padding:7px}.battery-top{font-size:9px;color:#cabcae;display:flex;justify-content:space-between}.battery-bar{height:5px;background:#322d2a;margin-top:5px}.battery-fill{height:100%;width:100%;background:#d2bd70;transition:width .2s}.joy-wrap{position:absolute;bottom:calc(15px + var(--safeB));left:14px;width:112px;height:106px;pointer-events:auto;touch-action:none}.joystick{position:absolute;inset:0;border:1px solid #c4b5a366;background:#11131574;border-radius:50%;touch-action:none}.joy-knob{position:absolute;width:39px;height:39px;left:50%;top:50%;transform:translate(-50%,-50%);border:1px solid #d4c5b877;background:#d7cabc20;border-radius:50%;pointer-events:none}.joy-hint{position:absolute;bottom:-17px;left:0;width:100%;font-size:9px;text-align:center;color:#8f8980;pointer-events:none}.look-area{position:absolute;right:0;bottom:0;width:58%;height:58%;touch-action:none;pointer-events:auto;background:transparent}.look-hint{position:absolute;right:17px;bottom:calc(24px + var(--safeB));font-size:9px;color:#a49a8e;pointer-events:none}.pause{position:absolute;right:12px;top:calc(70px + var(--safeT));pointer-events:auto}.crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:13px;height:13px;border:1px solid #e5ded399;border-radius:50%;pointer-events:none}.caption{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(540px,90vw);background:#050607eF;border:1px solid #704046;padding:22px;text-align:center}.caption h3{font:13px Impact,sans-serif;letter-spacing:3px;color:#d13b40;direction:ltr}.caption p{line-height:1.9;font-size:14px}.toast{position:absolute;left:50%;top:43%;transform:translate(-50%,-50%);padding:10px 16px;background:#070809ed;border:1px solid #8e3539;white-space:nowrap;font-size:12px;opacity:0;transition:opacity .2s}.toast.show{opacity:1}.reset-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}.signature{position:fixed;bottom:calc(8px + var(--safeB));right:12px;z-index:4;color:#94877c;font:10px Arial;direction:ltr;opacity:.75}.modal-actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}.code-input{width:100%;background:#090b0c;border:1px solid #80635b;color:#fff;padding:14px;font-size:24px;letter-spacing:8px;text-align:center;direction:ltr;border-radius:4px}.hint{font-size:11px!important;color:#a69a8f!important}
     @media(max-width:560px){.logo{font-size:clamp(42px,13vw,66px)}.hud-box{min-width:76px;padding:7px}.timer{font-size:25px}.objective{font-size:11px}.panel{padding:18px}.joy-wrap{width:100px;height:96px}.interact{bottom:calc(99px + var(--safeB))}}
     @media(hover:hover) and (pointer:fine){.look-area{width:55%;height:70%}.look-hint{display:none}.crosshair{opacity:.8}}
+
+    /* BUILD 02 — cinematic industrial interface */
+    :root{--paper:#eee7dc;--muted:#aaa095;--red:#b51f27;--gold:#c5a77c}
+    .screen{background:linear-gradient(90deg,rgba(4,4,4,.79),rgba(5,5,5,.30) 50%,rgba(4,4,4,.72));backdrop-filter:none}
+    .intro-screen,.lobby-screen{background:linear-gradient(90deg,rgba(3,3,3,.72),rgba(7,6,6,.22) 48%,rgba(2,2,2,.65))}
+    .intro-frame{width:min(760px,92vw);margin:auto;text-align:center;padding:clamp(22px,5vw,58px);border:1px solid #c5a77c44;background:linear-gradient(145deg,#0e0d0cb3,#0404044d);box-shadow:0 28px 100px #000b;position:relative}
+    .intro-frame:before,.intro-frame:after{content:"";position:absolute;width:52px;height:52px;border-color:var(--gold);opacity:.65}
+    .intro-frame:before{top:-1px;right:-1px;border-top:2px solid;border-right:2px solid}.intro-frame:after{bottom:-1px;left:-1px;border-bottom:2px solid;border-left:2px solid}
+    .intro-kicker,.menu-panel-top{font-size:10px;letter-spacing:2.5px;color:#b5a58f;direction:ltr;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+    .intro-index{border-inline-start:1px solid #745e4b;padding-inline-start:12px;color:#e0c39c}
+    .live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#bf3036;box-shadow:0 0 13px #f33;flex:0 0 auto}
+    .intro-brand,.lobby-brand{font-family:Impact,'Arial Narrow',sans-serif;direction:ltr;font-size:clamp(56px,12vw,112px);line-height:.84;letter-spacing:2px;color:#f0e9dd;text-shadow:0 4px #372c26,0 0 38px #9e171e,5px 7px 0 #1b0a0b;margin:34px 0 24px}
+    .intro-brand span,.lobby-brand span{display:block;color:#b7222b;font-size:.48em;letter-spacing:clamp(8px,2vw,18px);margin-top:17px;text-shadow:0 0 24px #c21d26,3px 4px 0 #26080b}
+    .intro-rule,.lobby-separator{height:1px;background:linear-gradient(90deg,transparent,#82674e,transparent);display:flex;justify-content:center;align-items:center;margin:26px auto;width:70%}
+    .intro-rule i,.lobby-separator i{display:block;width:48px;height:3px;background:#b92730;box-shadow:0 0 15px #d21e2b}
+    .intro-arabic{font-size:clamp(20px,3vw,27px);font-weight:700;color:#eee3d4;margin:12px 0}
+    .intro-sub{font-size:13px;color:#b5a99b;line-height:1.9;margin:0 auto 26px;max-width:490px}
+    .intro-cta{min-width:230px!important;padding:16px 22px!important;border-radius:2px!important;font-size:14px!important;display:flex;align-items:center;justify-content:center;gap:20px;background:linear-gradient(120deg,#b5262e,#551015)!important;box-shadow:0 12px 36px #8d101b55,inset 0 1px #ffffff30!important}
+    .intro-cta span{font-size:22px}.intro-credit{margin-top:25px;font-size:9px;letter-spacing:2px;color:#928476;direction:ltr}
+    .intro-credit b,.lobby-footer b{color:#bf3338;padding:0 7px}.skip-btn{position:absolute;top:calc(14px + var(--safeT));left:14px;z-index:5;border-radius:2px!important}
+    .lobby-screen{padding:calc(25px + var(--safeT)) clamp(16px,5vw,72px) calc(28px + var(--safeB))}
+    .lobby-layout{width:min(1240px,100%);margin:auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,.72fr);gap:clamp(28px,6vw,90px);align-items:center;position:relative;padding-bottom:42px}
+    .lobby-copy{max-width:660px;text-align:right}.chapter-tag{display:inline-flex;align-items:center;gap:12px;color:#c4b39e;font-size:10px;letter-spacing:2px;border:1px solid #94775b55;background:#09080788;padding:9px 14px;direction:ltr}
+    .chapter-tag span{font:20px Impact;color:#d13a40}.lobby-brand{font-size:clamp(56px,9vw,102px);margin:34px 0 22px;max-width:680px}.lobby-brand span{font-size:.46em}
+    .lobby-separator{width:100%;justify-content:flex-start;margin:24px 0;direction:ltr}.lobby-separator span{font-size:9px;letter-spacing:3px;color:#9d8d7c;margin-left:14px}
+    .lobby-copy h2{font-size:clamp(27px,4vw,45px);line-height:1.35;margin:0 0 14px;color:#f0e9df}.lobby-copy h2 em{font-style:normal;color:#c13a3e}
+    .lobby-copy p{max-width:560px;color:#c0b5a7;font-size:14px;line-height:2.05;margin:0}
+    .lobby-stats{display:flex;margin-top:36px;border-top:1px solid #95785a55;border-bottom:1px solid #95785a55;max-width:550px}
+    .lobby-stats div{display:flex;flex-direction:column;gap:5px;padding:15px 28px;border-left:1px solid #95785a44;min-width:110px}.lobby-stats div:first-child{padding-right:0}
+    .lobby-stats strong{font:28px Impact;color:#e3d5c2;letter-spacing:1px;direction:ltr}.lobby-stats span{font-size:10px;color:#9e9286}
+    .lobby-menu-panel{padding:clamp(20px,3vw,34px);background:linear-gradient(150deg,#11100ff2,#050505df);border:1px solid #93775a66;box-shadow:0 25px 70px #000a;position:relative}
+    .lobby-menu-panel:before{content:"";position:absolute;top:-1px;right:-1px;width:45px;height:45px;border-top:2px solid #b62c32;border-right:2px solid #b62c32}
+    .menu-panel-top{justify-content:flex-start;font-size:8px;letter-spacing:1.7px;border-bottom:1px solid #6d5b4b55;padding-bottom:18px}
+    .menu-panel-title{font-size:22px;font-weight:700;color:#e9dfd1;margin:23px 0 18px}.menu-panel-title small{display:block;font:9px Arial;letter-spacing:3px;color:#857a6c;margin-top:6px;direction:ltr}
+    .lobby-menu-panel .menu{width:100%;margin:0;gap:10px}
+    .menu-action{width:100%;min-width:0!important;display:grid;grid-template-columns:36px 1fr 20px;align-items:center;gap:12px;text-align:right;padding:14px 13px!important;border-radius:2px!important;background:linear-gradient(90deg,#181818,#24201d)!important;border:1px solid #76614f77!important;box-shadow:inset 0 1px #ffffff0b!important}
+    .menu-action.primary{background:linear-gradient(105deg,#78181e,#361013)!important;border-color:#aa3b3f!important}
+    .menu-action .menu-num{font:22px Impact;color:#c7a783;direction:ltr;text-align:center}.menu-action b{font-size:14px;display:block;color:#eee7dc}
+    .menu-action small{font-size:8px;letter-spacing:2px;color:#a49686;direction:ltr;display:block;margin-top:5px}.menu-action i{font-style:normal;color:#c13b40;font-size:20px;transition:transform .2s}
+    .menu-panel-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;border-top:1px solid #6d5b4b55;padding-top:16px;margin-top:20px;color:#978a7b;font-size:9px}
+    .lobby-footer{position:absolute;bottom:-18px;left:0;right:0;display:flex;justify-content:space-between;gap:10px;color:#a09181;font-size:9px;letter-spacing:2px;direction:ltr}
+    .panel{background:linear-gradient(150deg,#131211f7,#050505f5);border:1px solid #8d7258;box-shadow:0 22px 90px #000d,inset 0 1px #ffffff0a;border-radius:2px}.panel h2{color:#eee4d6}
+    .stage-grid{gap:11px}.stage-card{position:relative;min-height:116px;border:1px solid #695743;background:linear-gradient(135deg,#25211d,#0d0d0d);border-radius:2px;transition:border-color .2s,transform .2s}
+    .stage-card:before{content:"";position:absolute;top:0;right:0;width:4px;height:100%;background:#ad272e}.stage-card strong{font-size:14px;color:#eee4d7}.stage-card small{color:#baaa96}
+    .settings-row{padding-bottom:12px;border-bottom:1px solid #705c4c44}.settings-row input{accent-color:#c3373e}
+    .btn{border-radius:2px;letter-spacing:.5px}.btn.primary{background:linear-gradient(120deg,#ad252d,#4f1116);border-color:#c14b4f}
+    .hud-box{background:linear-gradient(145deg,rgba(8,8,8,.9),rgba(27,14,14,.72));border:1px solid #a14b4b88;box-shadow:0 8px 28px #0008,inset 0 1px #ffffff10;border-radius:2px}
+    .timer{font-size:34px;text-shadow:0 0 17px #ef3b3b77}.objective{background:rgba(8,8,8,.76);border-right:3px solid #b82a31;box-shadow:0 8px 30px #0007;border-radius:2px}
+    .pause{top:calc(126px + var(--safeT))!important;border:1px solid #806956!important}
+    .interact{border:1px solid #d0a77e;background:linear-gradient(120deg,#7a2024ee,#2b1112ee);box-shadow:0 8px 28px #000a}
+    .battery{background:rgba(9,9,9,.78);border:1px solid #9e7e5a;border-radius:2px;width:118px}.battery-fill{background:linear-gradient(90deg,#b68e57,#f0d28c);box-shadow:0 0 10px #cba66566}
+    .flash-toggle{background:linear-gradient(145deg,#28211a,#0c0c0c);border:1px solid #ad9572;box-shadow:0 6px 20px #0008}
+    .joystick{border:1px solid #d6c2a377;background:radial-gradient(circle,rgba(208,182,145,.12),rgba(10,10,10,.66));box-shadow:0 8px 24px #0007}
+    .joy-knob{border:1px solid #ddc5a3;background:#b8a18438;box-shadow:0 0 20px #d0b48a22}
+    .crosshair{border-color:#f1e6d2;width:12px;height:12px;box-shadow:0 0 12px #e8ddcc88}
+    .toast{background:rgba(12,10,9,.94);border:1px solid #a77c57;color:#f1e8dc}.signature{color:#b3a08b}
+    @media(max-width:760px){
+      .lobby-layout{grid-template-columns:1fr;gap:18px;align-content:center;width:min(580px,100%);padding-bottom:30px}
+      .lobby-copy{text-align:center}.chapter-tag{margin:auto}
+      .lobby-brand{font-size:clamp(54px,14vw,78px);margin:20px auto 13px}
+      .lobby-separator{justify-content:center;width:72%;margin:16px auto}
+      .lobby-copy h2{font-size:26px}.lobby-copy p{font-size:12px;line-height:1.8;margin:auto}
+      .lobby-stats{justify-content:center;margin:17px auto 0}.lobby-stats div{min-width:0;padding:9px 18px}.lobby-stats strong{font-size:20px}
+      .lobby-menu-panel{padding:17px 18px}.menu-panel-title{margin:13px 0}.menu-action{padding:10px!important}
+      .lobby-footer{position:static;justify-content:center;flex-wrap:wrap;text-align:center;font-size:8px;margin-top:10px}
+      .intro-frame{padding:25px 16px}.intro-brand{font-size:clamp(53px,15vw,74px)}.intro-kicker{font-size:8px;letter-spacing:1.5px}.intro-sub{font-size:12px}
+      .stage-grid{grid-template-columns:1fr 1fr}.objective{top:calc(92px + var(--safeT));right:10px;left:10px;width:auto}
+      .hud-box{min-width:78px}.timer{font-size:27px}.pause{top:calc(156px + var(--safeT))!important;right:10px}
+      .look-area{width:58%;height:55%}.joy-wrap{width:102px;height:100px}
+    }
+    @media(max-height:680px) and (max-width:760px){
+      .lobby-layout{gap:10px}.lobby-stats{margin-top:10px}.lobby-copy p{display:none}
+      .lobby-menu-panel{padding:12px}.menu-panel-foot{display:none}
+    }
   </style>
 </head>
 <body>
   <canvas id="view" aria-label="مشهد اللعبة ثلاثي الأبعاد"></canvas><div id="vignette"></div>
   <section id="loader" class="screen active center"><div class="stack"><div class="eyebrow">A DARK PUZZLE EXPERIENCE</div><div class="logo">SAW WITH<span>HAMOOD</span></div><div class="load-track"><div id="loadFill" class="load-fill"></div></div><div id="loadPercent" class="load-percent">0%</div><div class="tagline">لأفضل تجربة صوتية، تأكد من إلغاء وضع الصامت في الجوال.</div><div id="loadError" class="hint"></div></div></section>
-  <section id="intro" class="screen center"><button id="skipIntro" class="btn secondary ghost" style="position:absolute;top:calc(14px + var(--safeT));left:14px">تخطي</button><div class="stack"><div class="eyebrow">CREATED BY MOHAMMED AL-SHAHRANI</div><div class="logo">SAW WITH<span>HAMOOD</span></div><div class="tagline">أربع اختبارات. وقت محدود. لا تثق بالظلام.</div><div class="rights">Created by Mohammed Al‑Shahrani | TikTok: @nqf</div><button id="enterLobby" class="btn primary">دخول</button></div></section>
-  <section id="lobby" class="screen center"><div class="stack"><div class="eyebrow">WELCOME TO THE TEST</div><div class="logo">SAW WITH<span>HAMOOD</span></div><div class="tagline">الغرفة لا تمنحك وقتاً إضافياً. ابحث، فك الشيفرة، وأنقذ من تستطيع.</div><div class="menu"><button id="play" class="btn primary">PLAY — ابدأ اللعبة</button><button id="settings" class="btn">SETTINGS — الإعدادات</button><button id="credits" class="btn">CREDITS — الحقوق</button></div><div class="rights">Mohammed Al‑Shahrani | @nqf</div></div></section>
+  <section id="intro" class="screen center intro-screen">
+    <button id="skipIntro" class="btn secondary ghost skip-btn">تخطي</button>
+    <div class="intro-frame">
+      <div class="intro-kicker"><span class="live-dot"></span> AN ORIGINAL INTERACTIVE HORROR EXPERIENCE <span class="intro-index">VOL. 01</span></div>
+      <div class="intro-brand">SAW WITH<span>HAMOOD</span></div>
+      <div class="intro-rule"><i></i></div>
+      <p class="intro-arabic">كل باب يخفي اختباراً. وكل قرار له ثمن.</p>
+      <p class="intro-sub">أربع غرف مغلقة، أدلة متناثرة، ووقت لا ينتظر أحداً.</p>
+      <button id="enterLobby" class="btn primary intro-cta">دخول التجربة <span>←</span></button>
+      <div class="intro-credit">CREATED BY MOHAMMED AL-SHAHRANI <b>•</b> @nqf</div>
+    </div>
+  </section>
+  <section id="lobby" class="screen lobby-screen">
+    <div class="lobby-layout">
+      <div class="lobby-copy">
+        <div class="chapter-tag"><span>01</span> THE FIRST TEST / الاختبار الأول</div>
+        <div class="lobby-brand">SAW WITH<span>HAMOOD</span></div>
+        <div class="lobby-separator"><i></i><span>THE GAME BEGINS HERE</span></div>
+        <h2>هل أنت مستعد<br><em>لمواجهة الاختبار؟</em></h2>
+        <p>أنت في مكان لا يعرف الرحمة. فتّش كل زاوية، اجمع الأدلة، حلّ الألغاز، واخرج قبل أن ينتهي الوقت.</p>
+        <div class="lobby-stats"><div><strong>04</strong><span>اختبارات</span></div><div><strong>01:30</strong><span>وقت البداية</span></div><div><strong>01</strong><span>فرصة واحدة</span></div></div>
+      </div>
+      <div class="lobby-menu-panel">
+        <div class="menu-panel-top"><span class="live-dot"></span> SYSTEM ONLINE <span>•</span> TEST FACILITY</div>
+        <div class="menu-panel-title">القائمة الرئيسية <small>MAIN MENU</small></div>
+        <div class="menu">
+          <button id="play" class="btn primary menu-action"><span class="menu-num">01</span><span><b>ابدأ الاختبار</b><small>START THE GAME</small></span><i>←</i></button>
+          <button id="settings" class="btn menu-action"><span class="menu-num">02</span><span><b>الإعدادات</b><small>GAME SETTINGS</small></span><i>←</i></button>
+          <button id="credits" class="btn menu-action"><span class="menu-num">03</span><span><b>حقوق المشروع</b><small>CREDITS & INFO</small></span><i>←</i></button>
+        </div>
+        <div class="menu-panel-foot"><span>يرجى ارتداء سماعات الرأس</span><span>HEADPHONES RECOMMENDED</span></div>
+      </div>
+      <div class="lobby-footer"><span>MOHAMMED AL-SHAHRANI <b>•</b> @nqf</span><span>SAW WITH HAMOOD <b>—</b> BUILD 02</span></div>
+    </div>
+  </section>
   <section id="stageSelect" class="screen center"><div class="panel"><h2>اختر الاختبار</h2><p>تُفتح المراحل بالتتابع بعد اجتياز المرحلة السابقة.</p><div id="stageGrid" class="stage-grid"></div><div class="modal-actions"><button id="stageBack" class="btn secondary">عودة</button></div></div></section>
   <section id="gameUI"><div class="hud"><div class="hud-box"><div class="hud-label">TIME LEFT</div><div id="timer" class="timer">01:30</div></div><div class="hud-box"><div class="hud-label">CURRENT TEST</div><div id="stageName" class="stage-label">الزنزانة</div></div></div><div id="objective" class="objective">الهدف: اعثر على المفتاح وافتح باب الزنزانة.</div><button id="pause" class="btn secondary ghost pause">Ⅱ</button><div class="crosshair"></div><button id="interact" class="interact">تفاعل</button><button id="flashToggle" class="flash-toggle">🔦</button><div class="battery"><div class="battery-top"><span>BATTERY</span><span id="batteryText">100%</span></div><div class="battery-bar"><div id="batteryFill" class="battery-fill"></div></div></div><div class="joy-wrap"><div id="joystick" class="joystick"><div id="joyKnob" class="joy-knob"></div></div><div class="joy-hint">اسحب للتحرك</div></div><div id="lookArea" class="look-area"></div><div class="look-hint">اسحب هنا للنظر</div><div id="toast" class="toast"></div></section>
   <section id="settingsPanel" class="screen center"><div class="panel"><h2>الإعدادات</h2><div class="settings-row"><label for="musicLevel">الموسيقى</label><input id="musicLevel" type="range" min="0" max="100" value="25"></div><div class="settings-row"><label for="sfxLevel">المؤثرات</label><input id="sfxLevel" type="range" min="0" max="100" value="75"></div><div class="settings-row"><label for="voiceLevel">الصوت البشري</label><input id="voiceLevel" type="range" min="0" max="100" value="80"></div><div class="settings-row"><label for="sensitivity">حساسية النظر</label><input id="sensitivity" type="range" min="20" max="120" value="65"></div><div class="settings-row"><label for="quality">جودة الرسوميات</label><select id="quality"><option value="low">منخفض</option><option value="medium" selected>متوسط</option><option value="high">عالي</option></select></div><div class="reset-row"><button id="resetProgress" class="btn danger secondary">إعادة ضبط التقدم</button><button id="settingsBack" class="btn secondary">عودة</button></div></div></section>
