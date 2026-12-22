@@ -293,14 +293,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function normalizeCharacterModel(model,targetHeight=1.98){
     // Keep authoring transforms: many GLBs use a non-unit root scale and/or offset.
     model.updateMatrixWorld(true);
-    let bounds=new THREE.Box3().setFromObject(model);
-    let size=bounds.getSize(new THREE.Vector3());
-    // Repair uncommon Z-up / X-up exports before framing the standing character.
-    if(size.z>size.y*1.18&&size.z>size.x*1.18)model.rotation.x-=Math.PI/2;
-    else if(size.x>size.y*1.18&&size.x>size.z*1.18)model.rotation.z-=Math.PI/2;
-    model.updateMatrixWorld(true);
-    bounds=new THREE.Box3().setFromObject(model);
-    size=bounds.getSize(new THREE.Vector3());
+    // glTF is Y-up by specification. Do not infer an up-axis from the bounding box:
+    // a rigged T-pose can be wider than it is tall because its arms are extended.
+    const bounds=new THREE.Box3().setFromObject(model);
+    const size=bounds.getSize(new THREE.Vector3());
     const height=Math.max(.001,size.y),ratio=targetHeight/height;
     const center=bounds.getCenter(new THREE.Vector3());
     model.scale.copy(model.scale).multiplyScalar(ratio);
