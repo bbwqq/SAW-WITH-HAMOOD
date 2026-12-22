@@ -11,7 +11,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     settings: {music:22,sfx:82,voice:85,sensitivity:65,quality:'high'},
     progress: {unlocked:1,completed:[],codeOne:'',codeThree:'',scrap:null,ownedItems:[]},
     selectedStage: 1,
-    loadout: {skin:'prisoner',head:'iron',cap:'none',glasses:'tactical',outfit:'tactical',gloves:'black',flashlight:'warm',badge:'none'},
+    loadout: {skin:'prisoner',head:'iron',cap:'tactical',glasses:'tactical',outfit:'tactical',gloves:'black',flashlight:'classic',beamColor:'warm',badge:'none'},
     inventory: [], interactionLocked:false, cameraMode:'thirdPerson'
   };
   const STAGES = {
@@ -47,12 +47,18 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   const tmpV = new THREE.Vector3();
 
   function showScreen(name){
+    const previous=state.screen;
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     $('gameUI').classList.toggle('active',name==='game');
-    if(name!=='game'){$(name)?.classList.add('active');}
-    const previous=state.screen;state.screen=name;
-    if(name==='lobby'&&(previous==='game'||previous==='stageSelect')&&rendererReady){createRoom(0);if(lobbyAvatar)lobbyAvatar.visible=true;else buildLobbyAvatar();updateLoadoutUI();}
-    if(lobbyAvatar){lobbyAvatar.visible=name==='lobby'||name==='game';if(name==='lobby'){lobbyAvatar.position.set(0,0,-1.45);if(avatarParts.plinth)avatarParts.plinth.visible=true;if(avatarParts.ring)avatarParts.ring.visible=true;}else if(name==='game'){if(avatarParts.plinth)avatarParts.plinth.visible=false;if(avatarParts.ring)avatarParts.ring.visible=false;}}
+    if(name!=='game')$(name)?.classList.add('active');
+    state.screen=name;
+    if(name==='lobby'&&(previous==='game'||previous==='stageSelect'||previous==='settingsPanel'||previous==='storePanel'||previous==='achievementsPanel'||previous==='creditsPanel')){
+      if(rendererReady)createRoom(0);
+      if(!lobbyAvatar)buildLobbyAvatar();
+      updateLoadoutUI();
+    }
+    if(lobbyAvatar){lobbyAvatar.visible=name==='lobby';if(name==='lobby'){lobbyAvatar.position.set(0,0,-1.45);if(lobbyRig?.parts?.plinth)lobbyRig.parts.plinth.visible=true;if(lobbyRig?.parts?.ring)lobbyRig.parts.ring.visible=true;}}
+    if(gameAvatar)gameAvatar.visible=name==='game';
   }
   function saveProgress(){ try{localStorage.setItem(progressKey,JSON.stringify(state.progress));}catch{} }
   function saveSettings(){ try{localStorage.setItem(settingsKey,JSON.stringify(state.settings));}catch{} }
@@ -130,49 +136,26 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(time)time.innerHTML=`${formatTime(STAGES[state.selectedStage]?.time||90)} <i>⌄</i>`;
   }
   function applyLoadoutToViewModel(){
-    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'warm';
+    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'classic',beam=state.loadout.beamColor||'warm';
     const gloveColors={black:0x252729,brown:0x765039,red:0x8c2529};
     const sleeveColors={tactical:0x171e1c,work:0x5f381d,inmate:0x39352f};
     const bodyColors={classic:0x78807e,warm:0x78807e,ice:0x879298,red:0x4d2428,blue:0x254f8d,yellow:0x9a792c,industrial:0x4d5456};
-    const beamColors={classic:0xffe2bf,warm:0xffd6a2,ice:0xe7f5ff,red:0xff333d,blue:0x559bff,yellow:0xffd04d,industrial:0xdce8ef};
+    const beamColors={classic:0xffe2bf,warm:0xffd6a2,cool:0xe7f5ff,red:0xff333d,blue:0x559bff,yellow:0xffd04d,ice:0xe7f5ff,industrial:0xdce8ef};
     if(fpGloveMaterial)fpGloveMaterial.color.setHex(gloveColors[g]||gloveColors.black);
     if(fpSleeveMaterial)fpSleeveMaterial.color.setHex(sleeveColors[out]||sleeveColors.tactical);
     if(fpTorchBodyMaterial)fpTorchBodyMaterial.color.setHex(bodyColors[light]||bodyColors.classic);
     if(fpTorchHeadMaterial)fpTorchHeadMaterial.color.setHex(light==='red'?0x6c262b:light==='blue'?0x274d8b:light==='yellow'?0x9b7b30:light==='ice'?0xa1a7a7:0x6d7472);
     if(fpTorchGripMaterial)fpTorchGripMaterial.color.setHex(light==='red'?0x9b3035:light==='blue'?0x355d92:light==='yellow'?0x947c42:0x987f5d);
     if(fpLensMaterial){
-      const color=beamColors[light]||beamColors.warm;
+      const color=beamColors[beam]||beamColors.warm;
       fpLensMaterial.color.setHex(color);fpLensMaterial.emissive.setHex(color);fpLensMaterial.emissiveIntensity=light==='red'?2.3:1.5;
     }
-    if(playerTorchBody)playerTorchBody.material.color.setHex(bodyColors[light]||bodyColors.warm);
-    if(playerTorchLens){const color=beamColors[light]||beamColors.warm;playerTorchLens.material.color.setHex(color);playerTorchLens.material.emissive.setHex(color);}
-    if(playerTorchSpot)playerTorchSpot.color.setHex(beamColors[light]||beamColors.warm);
+    if(playerTorchBody)playerTorchBody.material.color.setHex(bodyColors[light]||bodyColors.classic);
+    if(playerTorchLens){const color=beamColors[beam]||beamColors.warm;playerTorchLens.material.color.setHex(color);playerTorchLens.material.emissive.setHex(color);}
+    if(playerTorchSpot)playerTorchSpot.color.setHex(beamColors[beam]||beamColors.warm);
     if(fpBadge)fpBadge.visible=state.loadout.badge!=='none';
   }
-  function updateAvatarAppearance(){
-    if(!lobbyAvatar||!avatarParts.body)return;
-    const skin=state.loadout.skin||'prisoner',head=state.loadout.head||'iron',cap=state.loadout.cap||'none',glasses=state.loadout.glasses||'none',outfit=state.loadout.outfit||'tactical',gloves=state.loadout.gloves||'black',badge=state.loadout.badge||'none';
-    const skinTone={prisoner:0x9a806a,operator:0x947763,mechanic:0xa98569};
-    const bodyTone={prisoner:0x59584e,operator:0x24343a,mechanic:0x89552d};
-    const vestTone={tactical:0x293631,work:0x9a602c,inmate:0x625b50};
-    const gloveTone={black:0x202326,brown:0x765039,red:0x902b30};
-    avatarParts.body.material.color.setHex(bodyTone[skin]||bodyTone.prisoner);
-    avatarParts.head.material.color.setHex(skinTone[skin]||skinTone.prisoner);
-    avatarParts.vest.material.color.setHex(vestTone[outfit]||vestTone.tactical);
-    avatarParts.arms.forEach(m=>m.material.color.setHex(vestTone[outfit]||vestTone.tactical));
-    avatarParts.gloves.forEach(m=>m.material.color.setHex(gloveTone[gloves]||gloveTone.black));
-    avatarParts.mask.visible=head!=='bare';
-    avatarParts.mask.material.color.setHex(head==='iron'?0x929998:0x2a2927);
-    avatarParts.maskEmblem.visible=head==='iron';
-    if(avatarParts.cap)avatarParts.cap.visible=cap==='cap';if(avatarParts.capBrim)avatarParts.capBrim.visible=cap==='cap';
-    if(avatarParts.goggles)avatarParts.goggles.visible=glasses!=='none';
-    if(avatarParts.goggleLenses)avatarParts.goggleLenses.forEach(m=>m.material.color.setHex(glasses==='clear'?0x8ca8ae:0x252e34));
-    avatarParts.badge.visible=badge!=='none';
-    avatarParts.badge.material.color.setHex(badge==='hazard'?0xe5b93b:0xb63a40);
-    avatarParts.badgeSymbol.visible=badge!=='none';
-    avatarParts.badgeSymbol.material.color.setHex(badge==='hazard'?0x171512:0xe9ddc8);
-    applyLoadoutToViewModel();
-  }
+  function updateAvatarAppearance(){applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);}
   function makeLimb(parent,a,b,radius,mat){
     const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),delta=bv.clone().sub(av);
     const length=delta.length(),mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,length,14),mat);
@@ -227,9 +210,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     const badge=box(group,.22,1.47,.287,.13,.15,.035,badgeMat),badgeSymbol=box(group,.22,1.47,.31,.055,.075,.015,maskMat);
     const flashlightGroup=new THREE.Group();flashlightGroup.position.set(.46,.81,.18);group.add(flashlightGroup);
     const torchBodyMat=mat(0x78807e,.62,.72),torchHeadMat=mat(0x596163,.48,.82),torchLensMat=new THREE.MeshStandardMaterial({color:0xffd58b,emissive:0xffd58b,emissiveIntensity:1.5,roughness:.16,metalness:.12});
-    cylinder(flashlightGroup,0,0,.18,.065,.065,.42,torchBodyMat,20,[Math.PI/2,0,0]);
-    cylinder(flashlightGroup,0,0,.39,.105,.08,.16,torchHeadMat,24,[Math.PI/2,0,0]);
-    cylinder(flashlightGroup,0,0,.49,.078,.078,.025,torchLensMat,24,[Math.PI/2,0,0]);
+    const torchBody=cylinder(flashlightGroup,0,0,.18,.065,.065,.42,torchBodyMat,20,[Math.PI/2,0,0]);
+    const torchHead=cylinder(flashlightGroup,0,0,.39,.105,.08,.16,torchHeadMat,24,[Math.PI/2,0,0]);
+    const torchLens=cylinder(flashlightGroup,0,0,.49,.078,.078,.025,torchLensMat,24,[Math.PI/2,0,0]);
     for(let j=0;j<3;j++)cylinder(flashlightGroup,0,0,.08+j*.095,.071,.071,.025,armorMat,20,[Math.PI/2,0,0]);
     const flashlightSpot=new THREE.SpotLight(0xfff0d7,0,19,Math.PI/7,.48,1.2);
     flashlightSpot.position.set(.46,.82,.58);flashlightSpot.castShadow=true;flashlightSpot.shadow.mapSize.set(512,512);
@@ -239,7 +222,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     const plinth=cylinder(group,0,.025,0,.66,.72,.12,mat(0x282a2a,.48,.65),36);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.014,8,60),mat(0xb28758,.35,.72));ring.rotation.x=Math.PI/2;ring.position.y=.095;group.add(ring);
     const accent=new THREE.PointLight(0xb78658,2.1,5,1.8);accent.position.set(0,2.55,.75);group.add(accent);
-    return {group,parts:{torso,pelvis,chest,strapL,strapR,pouchL,pouchR,arms,legs,head,hair,fringe,maskGroup,mask,capGroup,glassesGroup,badge,badgeSymbol,flashlightGroup,flashlightSpot,flashlightTarget,softFill,torchBodyMat,torchHeadMat,torchLensMat,plinth,ring,accent,eyeL,eyeR,nose}};
+    return {group,parts:{torso,pelvis,chest,strapL,strapR,pouchL,pouchR,arms,legs,head,hair,fringe,maskGroup,mask,capGroup,glassesGroup,badge,badgeSymbol,flashlightGroup,flashlightSpot,flashlightTarget,softFill,torchBodyMat,torchHeadMat,torchLensMat,torchBody,torchHead,torchLens,plinth,ring,accent,eyeL,eyeR,nose}};
   }
   function applyRigLoadout(rig){
     if(!rig)return;const p=rig.parts,l=state.loadout;
@@ -265,13 +248,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function buildLobbyAvatar(){
     if(lobbyAvatar)scene.remove(lobbyAvatar);
     lobbyRig=createHumanoidRig();lobbyAvatar=lobbyRig.group;lobbyAvatar.position.set(0,0,-1.45);scene.add(lobbyAvatar);
-    avatarParts=lobbyRig.parts;applyRigLoadout(lobbyRig);
+    avatarParts=lobbyRig.parts;playerTorchSpot=lobbyRig.parts.flashlightSpot;playerTorchTarget=lobbyRig.parts.flashlightTarget;playerTorchLens=lobbyRig.parts.torchLens;playerTorchBody=lobbyRig.parts.torchBody;applyRigLoadout(lobbyRig);
   }
   function buildGameAvatar(){
     if(gameAvatar)scene.remove(gameAvatar);
     gameRig=createHumanoidRig();gameAvatar=gameRig.group;gameAvatar.position.set(player.x,0,player.z);gameAvatar.rotation.y=Math.PI;
     gameRig.parts.plinth.visible=false;gameRig.parts.ring.visible=false;gameRig.parts.accent.visible=false;
-    scene.add(gameAvatar);applyRigLoadout(gameRig);
+    scene.add(gameAvatar);playerTorchSpot=gameRig.parts.flashlightSpot;playerTorchTarget=gameRig.parts.flashlightTarget;playerTorchLens=gameRig.parts.torchLens;playerTorchBody=gameRig.parts.torchBody;applyRigLoadout(gameRig);
   }
   function updateAvatarAppearance(){applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);}
   function updateSelectedStage(stage){
@@ -577,41 +560,60 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function movePlayer(dt){
     const k=state.keys;let ix=state.move.x,iz=state.move.z;
     if(k.has('w')||k.has('arrowup'))iz-=1;if(k.has('s')||k.has('arrowdown'))iz+=1;if(k.has('a'))ix-=1;if(k.has('d'))ix+=1;
-    const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}if(!len){moving=false;return;}moving=true;
-    const speed=(k.has('shift')?3.2:2.25)*dt;const sin=Math.sin(state.yaw),cos=Math.cos(state.yaw);
+    const len=Math.hypot(ix,iz);if(len>1){ix/=len;iz/=len;}
+    if(!len){moving=false;return;}moving=true;
+    const speed=(k.has('shift')?2.85:1.9)*dt,sin=Math.sin(state.yaw),cos=Math.cos(state.yaw);
     const dx=(ix*cos+iz*sin)*speed,dz=(iz*cos-ix*sin)*speed;
     if(canMove(player.x+dx,player.z))player.x+=dx;
     if(canMove(player.x,player.z+dz))player.z+=dz;
+    if(gameAvatar){gameAvatar.position.set(player.x,0,player.z);gameAvatar.rotation.y=Math.PI+state.yaw;}
   }
   function updateCamera(t){
-    const breathing=moving?Math.sin(t*9)*.018:Math.sin(t*1.45)*.012;
-    const distance=state.cameraMode==='thirdPerson'?4.0:0;
-    camera.position.set(player.x+Math.sin(state.yaw)*distance+Math.cos(state.yaw)*1.25,3.15+breathing-state.pitch*.95,player.z+Math.cos(state.yaw)*distance-Math.sin(state.yaw)*1.25);
-    if(state.cameraMode==='thirdPerson')camera.lookAt(player.x+Math.cos(state.yaw)*.2,1.42+state.pitch*.7,player.z-Math.cos(state.yaw)*2.7);else{camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;}
-    viewModel.visible=false;const charge=Math.max(0,Math.min(1,state.battery/100));flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
-    if(playerTorchSpot)playerTorchSpot.intensity=state.flashlight?(7+38*charge):0;
-    if(playerTorchLens)playerTorchLens.material.emissiveIntensity=state.flashlight?(.25+1.55*charge):0;
-    if(lobbyAvatar){lobbyAvatar.visible=true;lobbyAvatar.position.set(player.x,0,player.z);lobbyAvatar.rotation.y=state.yaw;
-      const idle=Math.sin(t*2.15)*.018+(moving?Math.sin(t*10)*.02:0);avatarParts.body.position.y=1.12+idle;avatarParts.vest.position.y=1.18+idle;avatarParts.head.position.y=2.02+idle;avatarParts.mask.position.y=1.99+idle;avatarParts.maskEmblem.position.y=2.0+idle;
-      avatarParts.arms.forEach((m,i)=>{m.rotation.x=moving?Math.sin(t*10+i*Math.PI)*.12:Math.sin(t*1.7+i)*.025;});avatarParts.legs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(t*10+i*Math.PI)*.22:0;});
+    const yaw=state.yaw,pitch=state.pitch,distance=3.65,side=.46;
+    const breathing=moving?Math.sin(t*9)*.025:Math.sin(t*1.45)*.014;
+    camera.position.set(
+      player.x+Math.sin(yaw)*distance+Math.cos(yaw)*side,
+      2.28+breathing+pitch*1.05,
+      player.z+Math.cos(yaw)*distance-Math.sin(yaw)*side
+    );
+    camera.lookAt(player.x-Math.sin(yaw)*.55,1.38-pitch*.35,player.z-Math.cos(yaw)*.55);
+    if(gameAvatar){
+      gameAvatar.position.set(player.x,Math.sin(t*2.1)*.014,player.z);
+      gameAvatar.rotation.y=Math.PI+yaw;
+      if(gameRig?.parts){
+        const sway=moving?Math.sin(t*10)*.025:Math.sin(t*1.8)*.009;
+        gameRig.parts.torso.position.y=1.34+sway;
+        gameRig.parts.head.position.y=2.03+sway;
+        gameRig.parts.flashlightSpot.intensity=state.flashlight?(7+40*Math.max(0,state.battery/100)):0;
+        gameRig.parts.softFill.intensity=state.flashlight?(.15+1.1*Math.max(0,state.battery/100)):0;
+      }
     }
+    viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
   }
+
   function lookAtTarget(){
     if(state.screen!=='game'||state.phase!=='playing')return;
     raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(interactables,true);let found=null;
     for(const hit of hits){let o=hit.object;while(o&& !o.userData.action)o=o.parent;if(o&&hit.distance<=(o.userData.range||3.5)){found=o;break;}}
     state.target=found;$('interact').classList.toggle('show',!!found);$('interact').textContent=found?found.userData.interactLabel:'تفاعل';
   }
-  function doInteract(){if(state.interactionLocked||state.phase!=='playing')return;if(!state.target){toast('وجّه النظر نحو شيء يمكنك التفاعل معه');return;}state.interactionLocked=true;const action=state.target.userData.action;try{action();sfx(250,.07,'square',.12);}finally{setTimeout(()=>{state.interactionLocked=false;},260);}}
+  function doInteract(){
+    const now=performance.now();if(state.interactionLocked||state.phase!=='playing'||now-lastInteractionAt<200)return;
+    const target=state.target;if(!target||target.userData.disabled||!target.visible){toast('وجّه النظر نحو شيء يمكنك التفاعل معه');return;}
+    state.interactionLocked=true;lastInteractionAt=now;
+    try{if(typeof target.userData.action==='function')target.userData.action();sfx(250,.07,'square',.12);}
+    catch(error){console.error('Interaction failed:',error);toast('تعذر تنفيذ التفاعل، حاول مرة أخرى.');}
+    finally{setTimeout(()=>{state.interactionLocked=false;},220);}
+  }
 
   function stageBrief(stage){
     if(Number(stage)>(Number(state.progress.unlocked)||1)){toast('هذا الاختبار لم يُفتح بعد');return;}
-    if(lobbyAvatar)lobbyAvatar.visible=false;
+    if(lobbyAvatar)lobbyAvatar.visible=false;if(gameAvatar)gameAvatar.visible=false;
     document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
     state.screen='game';
     state.stage=stage;state.seconds=STAGES[stage].time;state.initialSeconds=state.seconds;state.stageData={hasKey:false,codeOK:false,clues:[],levers:[],leversDone:false,fuses:[false,false,false],power:false,finalOK:false};state.inventory=[];updateInventoryUI();
-    player={x:0,z:3.6};state.yaw=0;state.pitch=0;state.battery=100;state.flashlight=true;state.phase='brief';tensionBeatSecond=-1;applyLoadoutToViewModel();
-    createRoom(stage);if(lobbyAvatar){lobbyAvatar.visible=true;lobbyAvatar.position.set(player.x,0,player.z);if(avatarParts.plinth)avatarParts.plinth.visible=false;if(avatarParts.ring)avatarParts.ring.visible=false;}$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');
+    player={x:0,z:1.15};state.yaw=0;state.pitch=0;state.battery=100;state.flashlight=true;state.phase='brief';tensionBeatSecond=-1;applyLoadoutToViewModel();
+    createRoom(stage);if(lobbyAvatar)lobbyAvatar.visible=false;buildGameAvatar();$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');
     $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel"><div class="eyebrow">STAGE ${stage} BRIEFING</div><h2>${STAGES[stage].name}</h2><p>${STAGES[stage].brief}</p><p class="hint">سيبدأ المؤقت بعد التسجيل والعد التنازلي.</p><div class="modal-actions"><button id="briefStart" class="btn primary">استمع وابدأ الاختبار</button><button id="briefBack" class="btn secondary">العودة للقائمة</button></div></div>`;
     $('gameUI').classList.add('active');
     $('briefStart').onclick=async()=>{initAudio();$('briefStart').disabled=true;$('briefStart').textContent='جارٍ تشغيل التسجيل…';await speak(STAGES[stage].intro);$('modalRoot').classList.remove('active');startCountdown();};
@@ -722,7 +724,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     }
     if(camera){
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
-      else{camera.position.set(0,1.68,3.6);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;if(playerTorchSpot)playerTorchSpot.intensity=state.screen==='lobby'?22:0;if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible){lobbyAvatar.rotation.y=avatarRotation;const idle=Math.sin(now*.0021)*.018;avatarParts.body.position.y=1.12+idle;avatarParts.vest.position.y=1.18+idle;avatarParts.head.position.y=2.02+idle;}}}
+      else{
+        camera.position.set(0,1.72,3.85);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;
+        viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
+        if(playerTorchSpot)playerTorchSpot.intensity=state.screen==='lobby'?18:0;
+        if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible){lobbyAvatar.rotation.y=avatarRotation;const idle=Math.sin(now*.0021)*.018;if(lobbyRig?.parts?.torso)lobbyRig.parts.torso.position.y=1.34+idle;if(lobbyRig?.parts?.head)lobbyRig.parts.head.position.y=2.03+idle;}}
+        if(gameAvatar)gameAvatar.visible=false;
+      }
       for(const l of redLights)l.light.intensity=4.4+Math.sin(now*.003+l.phase)*.48;
     }
     if(scene&&renderer){try{if(composer)composer.render();else renderer.render(scene,camera);}catch(err){console.error('Render error',err);}}
