@@ -64,10 +64,13 @@ const assert = require('node:assert/strict');
     await page.locator('.stage-card:not([disabled])').first().click();
     await page.locator('#briefStart').click();
     await page.waitForFunction(() => document.querySelector('#gameUI')?.classList.contains('active'));
-    await page.waitForTimeout(3500);
+    await page.waitForFunction(() => {
+      const value = document.querySelector('#timer')?.textContent?.trim();
+      return value && value !== '01:30' && value !== '00:00';
+    }, null, { timeout: 12000 });
 
-    const timer = await page.locator('#timer').textContent();
-    assert(timer && timer !== '00:00', 'Stage timer did not start');
+    const timer = (await page.locator('#timer').textContent()).trim();
+    assert.match(timer, /^01:2[0-9]$/, 'Stage timer did not count down: ' + timer);
     assert.deepEqual(pageErrors, [], 'Uncaught browser errors: ' + pageErrors.join(' | '));
 
     console.log(JSON.stringify({
