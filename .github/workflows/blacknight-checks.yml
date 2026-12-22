@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - feature/the-black-night-rebuild
+      - fix/black-night-vertical-slice
       - main
     paths:
       - 'index.html'
@@ -61,7 +62,7 @@ jobs:
         run: |
           npm init -y
           npm install --no-save playwright
-          npx playwright install --with-deps chromium webkit webkit
+          npx playwright install --with-deps chromium webkit
       - name: Verify desktop and mobile browser startup
         run: node scripts/blacknight-browser-smoke.cjs
       - name: Stop multiplayer server
