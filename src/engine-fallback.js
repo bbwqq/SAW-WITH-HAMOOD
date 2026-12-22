@@ -39,12 +39,24 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   let interactionLock=false, lastInteractionAt=0;
   let dustPoints=null,dustPositions=null,dustVelocity=null;
   let playerTorchSpot=null, playerTorchTarget=null, playerTorchLens=null, playerTorchBody=null;
+  let prepKeyLight=null,prepKeyTarget=null,prepRimLight=null;
   let gltfLoaderBundlePromise=null;
   const externalCharacterCache=new Map();
+  const externalAnimationCache=new Map();
   const EXTERNAL_CHARACTER_URLS={
     prisoner:'https://models.codelove.in/models/military-male-01.glb',
     operator:'https://models.codelove.in/models/military-female-02.glb',
     mechanic:'https://models.codelove.in/models/military-male-02.glb'
+  };
+  const EXTERNAL_ANIMATION_URLS={
+    male:{
+      idle:'https://models.codelove.in/animations/m_idle_neutral_01.glb',
+      walk:'https://models.codelove.in/animations/m_walk_neutral_01.glb'
+    },
+    female:{
+      idle:'https://models.codelove.in/animations/f_idle_neutral_01.glb',
+      walk:'https://models.codelove.in/animations/f_walk_neutral_01.glb'
+    }
   };
 
   let fpGloveMaterial=null, fpSleeveMaterial=null, fpTorchBodyMaterial=null, fpTorchHeadMaterial=null, fpTorchGripMaterial=null, fpLensMaterial=null, fpBadge=null, flashlightFill=null; 
@@ -287,20 +299,35 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     }
     return externalCharacterCache.get(key);
   }
+  async function getCharacterAnimations(skin){
+    const gender=skin==='operator'?'female':'male';
+    if(!externalAnimationCache.has(gender)){
+      const promise=(async()=>{
+        const {GLTFLoader,MeshoptDecoder}=await getGLTFLoaderBundle();
+        const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+        const urls=EXTERNAL_ANIMATION_URLS[gender];
+        const [idleGLTF,walkGLTF]=await Promise.all([
+          loader.loadAsync(urls.idle),loader.loadAsync(urls.walk)
+        ]);
+        return {
+          idle:idleGLTF.animations?.[0]||null,
+          walk:walkGLTF.animations?.[0]||null
+        };
+      })();
+      externalAnimationCache.set(gender,promise);
+    }
+    return externalAnimationCache.get(gender);
+  }
   function chooseClip(clips,pattern){
     return clips.find(clip=>pattern.test(clip.name||''))||null;
   }
   function normalizeCharacterModel(model,targetHeight=1.98){
     // Keep authoring transforms: many GLBs use a non-unit root scale and/or offset.
     model.updateMatrixWorld(true);
-    let bounds=new THREE.Box3().setFromObject(model);
-    let size=bounds.getSize(new THREE.Vector3());
-    // Repair uncommon Z-up / X-up exports before framing the standing character.
-    if(size.z>size.y*1.18&&size.z>size.x*1.18)model.rotation.x-=Math.PI/2;
-    else if(size.x>size.y*1.18&&size.x>size.z*1.18)model.rotation.z-=Math.PI/2;
-    model.updateMatrixWorld(true);
-    bounds=new THREE.Box3().setFromObject(model);
-    size=bounds.getSize(new THREE.Vector3());
+    // glTF is Y-up by specification. Do not infer an up-axis from the bounding box:
+    // a rigged T-pose can be wider than it is tall because its arms are extended.
+    const bounds=new THREE.Box3().setFromObject(model);
+    const size=bounds.getSize(new THREE.Vector3());
     const height=Math.max(.001,size.y),ratio=targetHeight/height;
     const center=bounds.getCenter(new THREE.Vector3());
     model.scale.copy(model.scale).multiplyScalar(ratio);
@@ -391,16 +418,27 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
       if(rig.parts?.flashlightGroup)rig.parts.flashlightGroup.visible=false;
       if(rig.parts?.flashlightSpot)rig.parts.flashlightSpot.intensity=0;
       if(rig.parts?.softFill)rig.parts.softFill.intensity=0;
-      const idle=chooseClip(gltf.animations||[],/idle|stand|breath/i);
-      const walk=chooseClip(gltf.animations||[],/walk|run/i);
-      rig.externalMixer=gltf.animations?.length?new THREE.AnimationMixer(model):null;
-      rig.externalIdleAction=rig.externalMixer&&idle?rig.externalMixer.clipAction(idle):null;
-      rig.externalWalkAction=rig.externalMixer&&walk?rig.externalMixer.clipAction(walk):null;
+      let idle=chooseClip(gltf.animations||[],/idle|stand|breath/i);
+      let walk=chooseClip(gltf.animations||[],/walk|run/i);
+      // The character GLB carries the rig; motion clips are separate skeleton-only GLBs.
+      if(!idle||!walk){
+        try{
+          const clips=await getCharacterAnimations(skin);
+          idle=idle||clips.idle;walk=walk||clips.walk;
+        }catch(animationError){
+          console.warn('Character animation clips unavailable; using breathing fallback:',animationError);
+        }
+      }
+      rig.externalMixer=new THREE.AnimationMixer(model);
+      rig.externalIdleAction=idle?rig.externalMixer.clipAction(idle):null;
+      rig.externalWalkAction=walk?rig.externalMixer.clipAction(walk):null;
       rig.externalActiveAction=null;
       if(rig.externalIdleAction){rig.externalActiveAction=rig.externalIdleAction;rig.externalIdleAction.play();}
       addExternalFlashlight(rig);applyExternalRigAppearance(rig);
       document.body.dataset[kind+'Character']='high-detail';
       document.body.dataset[kind+'CharacterHeight']=fitted.height.toFixed(3);
+      document.body.dataset[kind+'CharacterIdle']=rig.externalIdleAction?'ready':'fallback';
+      document.body.dataset[kind+'CharacterWalk']=rig.externalWalkAction?'ready':'fallback';
       document.body.dataset.characterAsset=skin;
     }catch(error){
       if(rig.externalLoadToken!==token)return;
@@ -411,14 +449,14 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   }
   function updateCharacterAnimation(rig,dt,shouldWalk=false){
     if(!rig)return;
-    const next=shouldWalk?rig.externalWalkAction:rig.externalIdleAction;
+    const next=(shouldWalk&&rig.externalWalkAction)?rig.externalWalkAction:rig.externalIdleAction;
     if(next&&next!==rig.externalActiveAction){
-      rig.externalActiveAction?.fadeOut(.18);
-      next.reset().fadeIn(.18).play();rig.externalActiveAction=next;
+      rig.externalActiveAction?.fadeOut(.22);
+      next.reset().fadeIn(.22).play();rig.externalActiveAction=next;
     }
     if(rig.externalMixer)rig.externalMixer.update(dt);
-    else if(rig.externalModel){
-      rig.externalModel.position.y=Math.sin(performance.now()*.0018)*.008;
+    if(rig.externalModel&&!rig.externalIdleAction){
+      rig.externalModel.position.y=Math.sin(performance.now()*.0018)*.009;
     }
   }
   function buildLobbyAvatar(){
@@ -696,6 +734,13 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
       const fillLight=new THREE.DirectionalLight(0x9aabbc,.72);fillLight.position.set(-3,7,4);scene.add(fillLight);
       const warmFill=new THREE.PointLight(0xffbd82,2.0,17,1.55);warmFill.position.set(0,3.4,-3.6);scene.add(warmFill);
       const redFill=new THREE.PointLight(0xff2635,1.65,17,1.55);redFill.position.set(0,3.8,-2.5);scene.add(redFill);
+      // A separate showroom lighting rig keeps the outfit readable without washing out dark stages.
+      prepKeyLight=new THREE.SpotLight(0xe9dbc8,0,12,Math.PI/4,.56,1.25);
+      prepKeyLight.position.set(1.8,4.4,1.15);prepKeyLight.castShadow=true;prepKeyLight.shadow.mapSize.set(768,768);
+      prepKeyTarget=new THREE.Object3D();prepKeyTarget.position.set(0,1.22,-1.45);
+      scene.add(prepKeyLight,prepKeyTarget);prepKeyLight.target=prepKeyTarget;
+      prepRimLight=new THREE.PointLight(0x9bb7d4,0,7,1.65);
+      prepRimLight.position.set(-1.75,2.55,-1.8);scene.add(prepRimLight);
       flashlight=new THREE.SpotLight(0xfff0d7,48,32,Math.PI/6,.42,1.15);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.25;flashlight.shadow.camera.far=32;flashlight.shadow.bias=-.00012;
       flashlightTarget=new THREE.Object3D();flashlightTarget.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlightTarget);flashlight.target=flashlightTarget;
       flashlightFill=new THREE.PointLight(0xffe2bf,2.2,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
@@ -812,10 +857,11 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     state.stage=stage;state.seconds=STAGES[stage].time;state.initialSeconds=state.seconds;state.stageData={hasKey:false,codeOK:false,clues:[],levers:[],leversDone:false,fuses:[false,false,false],power:false,finalOK:false};state.inventory=[];updateInventoryUI();
     player={x:0,z:1.15};state.yaw=0;state.pitch=0;state.battery=100;state.flashlight=true;state.phase='brief';tensionBeatSecond=-1;applyLoadoutToViewModel();
     createRoom(stage);if(lobbyAvatar)lobbyAvatar.visible=false;buildGameAvatar();$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');updateHUD();
-    $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel"><div class="eyebrow">STAGE ${stage} BRIEFING</div><h2>${STAGES[stage].name}</h2><p>${STAGES[stage].brief}</p><p class="hint">سيبدأ المؤقت بعد التسجيل والعد التنازلي.</p><div class="modal-actions"><button id="briefStart" class="btn primary">استمع وابدأ الاختبار</button><button id="briefBack" class="btn secondary">العودة للقائمة</button></div></div>`;
+    $('modalRoot').classList.remove('active');
     $('gameUI').classList.add('active');
-    $('briefStart').onclick=()=>{initAudio();$('modalRoot').classList.remove('active');startCountdown();};
-    $('briefBack').onclick=()=>{cancelTimers();$('modalRoot').classList.remove('active');$('gameUI').classList.remove('active');showScreen('stageSelect');};
+    initAudio();
+    toast('استعد. يبدأ الاختبار بعد 3 ثوانٍ.');
+    startCountdown();
     state.progress.codeOne=state.progress.codeOne||'';state.progress.codeThree=state.progress.codeThree||'';
   }
   function startCountdown(){cancelTimers();state.phase='countdown';document.body.dataset.gamePhase='countdown';let count=3;toast(`يبدأ الاختبار بعد ${count}`);state.countdownInterval=setInterval(()=>{count--;if(count>0){toast(`يبدأ الاختبار بعد ${count}`);sfx(260,.08);}else{clearInterval(state.countdownInterval);state.countdownInterval=null;state.phase='playing';document.body.dataset.gamePhase='playing';state.lastSecond=performance.now();sfx(540,.2,'triangle');}},1000);}
@@ -925,6 +971,8 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
       else{
         camera.position.set(0,1.68,2.60);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;
+        if(prepKeyLight)prepKeyLight.intensity=state.screen==='lobby'?48:0;
+        if(prepRimLight)prepRimLight.intensity=state.screen==='lobby'?7.5:0;
         viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
         if(playerTorchSpot)playerTorchSpot.intensity=0;
         if(lobbyRig?.parts?.flashlightSpot)lobbyRig.parts.flashlightSpot.intensity=state.screen==='lobby'?18:0;
