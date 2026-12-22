@@ -14,6 +14,10 @@ const assert = require('node:assert/strict');
   await page.waitForFunction(()=>document.querySelector('#lobby')?.classList.contains('active'));
   assert.equal(await page.locator('.stage-choice').count(),6);
   assert.equal(await page.locator('.character-choice').count(),4);
+  assert.doesNotMatch(await page.locator('#networkStatus').textContent(),/OFFLINE PREVIEW/);
+  await page.locator('#loadoutOpen').click();
+  assert.equal(await page.locator('.loadout-item').count(),8);
+  await page.locator('.loadout-equip[data-tool="uv"]').click();
   await page.locator('#username').fill('QA_Warden');
   await page.locator('#username').dispatchEvent('change');
   assert.equal((await page.locator('#myNameDisplay').textContent()).trim(),'QA_WARDEN');
@@ -38,11 +42,13 @@ const assert = require('node:assert/strict');
   await mobile.locator('#enterLobby').click();
   await mobile.waitForFunction(()=>document.querySelector('#lobby')?.classList.contains('active'));
   assert.match(await mobile.locator('#myPlatform').textContent(),/MOBILE/);
+  await mobile.locator('.stage-choice[data-stage="5"]').click();
   await mobile.locator('#localPreview').evaluate(el=>el.click());
   await mobile.waitForTimeout(900);
   const mobileGameStarted=await mobile.locator('#gameUI').evaluate(e=>e.classList.contains('active'));
   if(!mobileGameStarted)throw new Error('Mobile mission did not start; errors='+errors.join(' | '));
   assert.equal(await mobile.locator('#mobileControls').evaluate(e=>e.classList.contains('active')),true);
+  assert.equal((await mobile.locator('#hudStage').textContent()).trim(),'05 / 06');
   assert.deepEqual(errors,[],'mobile browser threw uncaught errors: '+errors.join(' | '));
 
   const safari=await webkit.launch({headless:true});
@@ -58,6 +64,6 @@ const assert = require('node:assert/strict');
    assert.equal(await safariPage.locator('.stage-choice').count(),6);
    assert.deepEqual(errors,[],'WebKit/Safari browser threw uncaught errors: '+errors.join(' | '));
   }finally{await safari.close()}
-  console.log(JSON.stringify({result:'PASS',desktop:{title:'THE BLACK NIGHT',chapters:6,operatives:4,webgl:true},chromiumMobile:{platform:'MOBILE',touchControls:true},webkitSafari:{platform:'MOBILE',chapters:6,operatives:4},uncaughtErrors:errors.length},null,2));
+  console.log(JSON.stringify({result:'PASS',desktop:{title:'THE BLACK NIGHT',chapters:6,operatives:4,loadoutItems:8,webgl:true},chromiumMobile:{platform:'MOBILE',touchControls:true},webkitSafari:{platform:'MOBILE',chapters:6,operatives:4},uncaughtErrors:errors.length},null,2));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
