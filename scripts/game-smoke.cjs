@@ -76,6 +76,19 @@ const fs = require('node:fs');
     assert.equal(await page.locator('.wardrobe-tab').count(), 5, label + ' should show five wardrobe tabs');
     assert.equal(await page.locator('.wardrobe-item[data-slot="flashlight"]').count(), 3, label + ' should show three flashlight options');
     await page.screenshot({ path: output + '/' + label + '-prep-lobby.png' });
+    await page.locator('.wardrobe-tab[data-tab="skin"]').click();
+    await page.locator('.wardrobe-item[data-slot="skin"][data-value="operator"]').click();
+    await page.locator('.wardrobe-tab[data-tab="accessories"]').click();
+    await page.locator('.wardrobe-item[data-slot="flashlight"][data-value="industrial"]').click();
+    const savedLoadout = await page.evaluate(() => JSON.parse(localStorage.getItem('saw_with_hamood_loadout_v1') || '{}'));
+    assert.equal(savedLoadout.skin, 'operator', label + ' skin was not saved locally');
+    assert.equal(savedLoadout.flashlight, 'industrial', label + ' flashlight was not saved locally');
+    await page.screenshot({ path: output + '/' + label + '-wardrobe.png' });
+    await page.locator('#achievementsQuick').click();
+    await page.waitForFunction(() => document.querySelector('#achievementsPanel')?.classList.contains('active'));
+    assert.equal(await page.locator('.achievement-card.unlocked').count(), 3, label + ' achievement progress missing');
+    await page.locator('#achievementsBack').click();
+
 
     await page.locator('#settings').click();
     await page.waitForFunction(() => document.querySelector('#settingsPanel')?.classList.contains('active'));
