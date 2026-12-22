@@ -489,7 +489,7 @@ function buildPlayerV2(){
  const pistol=new THREE.Group();pistol.position.set(.24,-.39,-.55);vm.add(pistol);addBox(pistol,0,.03,-.13,.13,.14,.42,metal);addBox(pistol,0,-.1,-.02,.11,.2,.13,rubber);addBox(pistol,0,.1,-.18,.045,.035,.29,metal);pistol.visible=false;vm.userData={lens,pistol};
  flashlightMesh=body;flashSpot=new THREE.SpotLight(0xffe3b0,7,22,Math.PI/8,.4,1.25);flashSpot.position.set(.34,-.35,-.91);flashSpot.target.position.set(.34,-.35,-5);camera.add(flashSpot,flashSpot.target);setFlashlight();
 }
-resize3D=resize3DV2;
+// resize3D is declared in the core module and is already wired to window resize.
 startGame=startGameV2;
 doInteract=doInteractV2;
 syncRemotePlayers=syncRemotePlayersV2;
