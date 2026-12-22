@@ -484,22 +484,51 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function updateHUD(){ $('timer').textContent=formatTime(state.seconds);$('timer').classList.toggle('urgent',state.seconds<=15);$('batteryText').textContent=`${Math.ceil(state.battery)}%`;$('batteryFill').style.width=`${state.battery}%`; }
   function formatTime(s){const n=Math.max(0,Math.ceil(s));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
 
-  function fillStageCards(){const grid=$('stageGrid');grid.innerHTML='';for(let i=1;i<=4;i++){const card=document.createElement('button');const unlocked=i<=state.progress.unlocked;card.className='stage-card'+(unlocked?'':' locked');card.disabled=!unlocked;card.innerHTML=`<strong>${i}. ${STAGES[i].name}</strong><small>${STAGES[i].time} ثانية · ${unlocked?'متاحة':'مقفلة 🔒'}</small>`;card.onclick=()=>stageBrief(i);grid.appendChild(card);}}
-  function resetProgress(){ $('modalRoot').classList.add('active');$('modalRoot').innerHTML='<div class="panel"><h2>إعادة ضبط التقدم؟</h2><p>سيتم إغلاق المراحل المفتوحة ومسح الشيفرات المحفوظة. هل أنت متأكد؟</p><div class="modal-actions"><button id="yesReset" class="btn danger">نعم، إعادة الضبط</button><button id="noReset" class="btn secondary">إلغاء</button></div></div>';$('yesReset').onclick=()=>{state.progress={unlocked:1,completed:[],codeOne:'',codeThree:''};state.unlocked=1;saveProgress();$('modalRoot').classList.remove('active');fillStageCards();toast('تمت إعادة ضبط التقدم');};$('noReset').onclick=()=>$('modalRoot').classList.remove('active');}
+  function fillStageCards(){const grid=$('stageGrid');grid.innerHTML='';for(let i=1;i<=4;i++){const card=document.createElement('button');const unlocked=i<=(state.progress.unlocked||1);card.className='stage-card'+(unlocked?'':' locked')+(state.selectedStage===i?' selected-stage':'');card.disabled=!unlocked;card.innerHTML=`<strong>${i}. ${STAGES[i].name}</strong><small>${formatTime(STAGES[i].time)} · ${unlocked?'متاح للاختيار':'مقفل 🔒'}</small>`;card.onclick=()=>{updateSelectedStage(i);showScreen('lobby');};grid.appendChild(card);}}
+  function resetProgress(){ $('modalRoot').classList.add('active');$('modalRoot').innerHTML='<div class="panel"><h2>إعادة ضبط التقدم؟</h2><p>سيتم إغلاق المراحل المفتوحة ومسح الشيفرات المحفوظة. هل أنت متأكد؟</p><div class="modal-actions"><button id="yesReset" class="btn danger">نعم، إعادة الضبط</button><button id="noReset" class="btn secondary">إلغاء</button></div></div>';$('yesReset').onclick=()=>{state.progress={unlocked:1,completed:[],codeOne:'',codeThree:''};state.unlocked=1;state.selectedStage=1;saveProgress();try{localStorage.setItem(selectedStageKey,'1');}catch{}$('modalRoot').classList.remove('active');fillStageCards();updateLoadoutUI();toast('تمت إعادة ضبط التقدم');};$('noReset').onclick=()=>$('modalRoot').classList.remove('active');}
 
-  // Screen navigation and settings.
-  $('skipIntro').onclick=()=>{localStorage.setItem('saw_intro_seen_v2','1');showScreen('lobby');};
-  $('enterLobby').onclick=()=>{localStorage.setItem('saw_intro_seen_v2','1');showScreen('lobby');};
-  $('play').onclick=()=>{fillStageCards();showScreen('stageSelect');};$('stageBack').onclick=()=>showScreen('lobby');
-  $('settings').onclick=()=>{updateSettingsUI();showScreen('settingsPanel');};$('settingsBack').onclick=()=>showScreen('lobby');
-  $('credits').onclick=()=>showScreen('creditsPanel');$('creditsBack').onclick=()=>showScreen('lobby');
+  // Screen navigation, preparation room and settings.
+  $('skipIntro').onclick=()=>{localStorage.setItem('saw_intro_seen_v2','1');showScreen('lobby');updateLoadoutUI();};
+  $('enterLobby').onclick=()=>{localStorage.setItem('saw_intro_seen_v2','1');showScreen('lobby');updateLoadoutUI();};
+  $('play').onclick=()=>stageBrief(state.selectedStage);
+  $('selectTest').onclick=()=>{fillStageCards();showScreen('stageSelect');};
+  $('stageBack').onclick=()=>showScreen('lobby');
+  $('settings').onclick=()=>{updateSettingsUI();showScreen('settingsPanel');};
+  $('settingsBack').onclick=()=>showScreen('lobby');
+  $('credits').onclick=()=>showScreen('creditsPanel');
+  $('prepCredits').onclick=()=>showScreen('creditsPanel');
+  $('creditsBack').onclick=()=>showScreen('lobby');
+  $('achievements').onclick=()=>{updateLoadoutUI();renderAchievements();};
+  $('achievementsBack').onclick=()=>showScreen('lobby');
+  $('store').onclick=()=>{updateLoadoutUI();showScreen('storePanel');};
+  $('storeBack').onclick=()=>showScreen('lobby');
   $('copyTikTok').onclick=async()=>{try{await navigator.clipboard.writeText('@nqf');toast('تم نسخ الحساب');}catch{toast('@nqf');}};
   $('openTikTok').onclick=()=>window.open('https://www.tiktok.com/@nqf','_blank','noopener');
   ['musicLevel','sfxLevel','voiceLevel','sensitivity'].forEach(id=>$(id).addEventListener('input',e=>{const map={musicLevel:'music',sfxLevel:'sfx',voiceLevel:'voice',sensitivity:'sensitivity'};state.settings[map[id]]=Number(e.target.value);saveSettings();syncAudioSettings();}));
-  $('quality').onchange=e=>{state.settings.quality=e.target.value;saveSettings();if(rendererReady)setQuality(e.target.value);};$('resetProgress').onclick=resetProgress;
+  $('quality').onchange=e=>{state.settings.quality=e.target.value;saveSettings();if(rendererReady)setQuality(e.target.value);};
+  $('resetProgress').onclick=resetProgress;
   $('pause').onclick=pauseGame;$('interact').onclick=doInteract;
-  $('flashToggle').onclick=()=>{state.flashlight=!state.flashlight;$('flashToggle').classList.toggle('off',!state.flashlight);toast(state.flashlight?'الكشاف يعمل':'تم إطفاء الكشاف');sfx(state.flashlight?470:160,.1);};
+  $('flashToggle').onclick=()=>{
+    if(!state.flashlight&&state.battery<=0){toast('نفدت بطارية الكشاف');sfx(95,.12,'sawtooth');return;}
+    state.flashlight=!state.flashlight;$('flashToggle').classList.toggle('off',!state.flashlight);
+    toast(state.flashlight?'الكشاف يعمل':'تم إطفاء الكشاف');sfx(state.flashlight?470:160,.1);
+  };
+  document.querySelectorAll('.wardrobe-tab').forEach(el=>el.addEventListener('click',()=>selectWardrobeTab(el.dataset.tab)));
+  document.querySelectorAll('.wardrobe-item[data-slot]').forEach(el=>el.addEventListener('click',()=>{
+    const slot=el.dataset.slot,value=el.dataset.value;
+    if(state.loadout[slot]===value)return;
+    state.loadout[slot]=value;saveLoadout();updateLoadoutUI();updateAvatarAppearance();
+    const label=LOADOUT_NAMES[slot]?.[value]||'EQUIPPED';
+    flashWardrobe('تم تجهيز '+(el.querySelector('b')?.textContent||label));
+    loadoutSound();
+  }));
+  const avatarDrag=$('avatarDrag');
+  avatarDrag.addEventListener('pointerdown',e=>{e.preventDefault();avatarPointer=e.pointerId;avatarLastX=e.clientX;avatarDrag.setPointerCapture(e.pointerId);});
+  avatarDrag.addEventListener('pointermove',e=>{if(e.pointerId!==avatarPointer)return;const dx=e.clientX-avatarLastX;avatarRotation+=dx*.012;avatarLastX=e.clientX;if(lobbyAvatar)lobbyAvatar.rotation.y=avatarRotation;});
+  function releaseAvatar(e){if(e.pointerId===avatarPointer)avatarPointer=null;}
+  avatarDrag.addEventListener('pointerup',releaseAvatar);avatarDrag.addEventListener('pointercancel',releaseAvatar);
   document.addEventListener('pointerdown',()=>{initAudio();if(audioCtx?.state==='suspended')audioCtx.resume();},{once:true});
+  updateLoadoutUI();
 
   // Mobile joystick and unrestricted right-side look drag.
   const joy=$('joystick'),knob=$('joyKnob'),lookArea=$('lookArea');
