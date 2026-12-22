@@ -90,6 +90,136 @@
       .lobby-menu-panel{padding:12px}.menu-panel-foot{display:none}
     }
       .signature{display:none!important}
+
+    /* BUILD 04 — three-column preparation lobby and wardrobe */
+    .prep-lobby{display:block!important;overflow:hidden;padding:0;background:linear-gradient(90deg,rgba(5,6,7,.88),rgba(7,7,8,.24) 48%,rgba(5,6,7,.9));}
+    .prep-topbar{position:absolute;top:calc(10px + var(--safeT));left:clamp(12px,2vw,32px);right:clamp(12px,2vw,32px);height:52px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #947b5c55;z-index:2;pointer-events:auto}
+    .prep-brand{display:flex;align-items:center;gap:11px;font:13px Impact,Arial,sans-serif;letter-spacing:2px;direction:ltr;color:#e9e0d3}
+    .prep-brand small{display:block;color:#928777;font:8px Arial;letter-spacing:3px;margin-top:4px}
+    .prep-brand-mark{width:35px;height:35px;border:1px solid #b83a40;color:#e9d3c2;display:grid;place-items:center;font:25px Impact;box-shadow:inset 0 0 12px #ad272b33}
+    .prep-status{display:flex;align-items:center;gap:8px;color:#b3a694;font:9px Arial;letter-spacing:2px;direction:ltr}
+    .prep-status i,.profile-foot i,.wardrobe-foot i{width:6px;height:6px;border-radius:50%;background:#67ad75;box-shadow:0 0 10px #67ad75;display:inline-block}
+    .prep-top-actions{display:flex;gap:7px}
+    .prep-icon-btn{width:34px;height:34px;border:1px solid #8a745a66;background:#090a0bcc;color:#c7b79e}
+    .prep-grid{position:absolute;top:calc(72px + var(--safeT));bottom:calc(110px + var(--safeB));left:clamp(12px,2vw,32px);right:clamp(12px,2vw,32px);display:grid;grid-template-columns:minmax(205px, .78fr) minmax(280px,1.25fr) minmax(285px,.92fr);gap:clamp(10px,1.4vw,22px);direction:ltr;min-height:0}
+    .prep-profile,.wardrobe-panel{direction:rtl;min-height:0;background:linear-gradient(145deg,rgba(13,14,15,.94),rgba(7,8,9,.86));border:1px solid #866d525b;box-shadow:0 16px 50px #0007;backdrop-filter:blur(9px)}
+    .prep-profile{padding:15px;display:flex;flex-direction:column;gap:13px}
+    .prep-panel-head{display:flex;justify-content:space-between;color:#a99a86;font:9px Arial;letter-spacing:2px;direction:ltr;border-bottom:1px solid #76614c55;padding-bottom:12px}
+    .prep-panel-head b{color:#bf3439}
+    .player-card{border:1px solid #8c73554a;background:linear-gradient(120deg,#1d1b19,#0c0d0e);padding:15px;text-align:center;position:relative}
+    .player-avatar{width:68px;height:68px;margin:0 auto 10px;border:1px solid #aa875c;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#4b3931,#121416 68%);font:28px Impact;color:#e7d5bd;position:relative;box-shadow:0 0 28px #b18a5b22}
+    .player-avatar i{position:absolute;width:9px;height:9px;right:1px;bottom:4px;border:2px solid #111;background:#72b67a;border-radius:50%}
+    .player-name{font:19px Impact,Arial;letter-spacing:2px;color:#eee5d8;direction:ltr}
+    .player-name small{display:block;font:10px Tahoma;color:#a99d8e;letter-spacing:0;margin-top:5px}
+    .player-id{margin:12px 0;color:#968b7d;font:9px Arial;letter-spacing:1.5px;direction:ltr}
+    .player-id span{color:#bd373b}
+    .player-rank{display:flex;align-items:center;justify-content:space-between;background:#090a0b;border:1px solid #65513f66;padding:8px 10px}
+    .player-rank span{font:8px Arial;letter-spacing:2px;color:#918271}.player-rank b{font-size:12px;color:#d4c0a2}.player-rank i{font:19px Impact;color:#b63137;font-style:normal}
+    .profile-stats{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+    .profile-stats div{background:#090a0bd9;border:1px solid #76614b44;padding:10px 7px;display:flex;flex-direction:column;gap:5px;text-align:center}
+    .profile-stats div:first-child{grid-column:span 2}
+    .profile-stats strong{font:21px Impact;color:#eadac5;direction:ltr}.profile-stats span{font-size:9px;color:#a49a8d}
+    .prep-side-action{margin-top:auto;display:flex;align-items:center;gap:10px;text-align:right;border:1px solid #97714f66;background:linear-gradient(100deg,#211b17,#0b0c0d);padding:12px;color:#eadfce}
+    .side-action-icon{font-size:24px;color:#c29b6c}.prep-side-action span:nth-child(2){flex:1}.prep-side-action b{display:block;font-size:12px}.prep-side-action small{display:block;color:#998a78;font:8px Arial;letter-spacing:1.5px;margin-top:4px;direction:ltr}.prep-side-action i{font-style:normal;color:#bd343a}
+    .profile-foot{font-size:9px;color:#887e72;display:flex;align-items:center;gap:7px}
+    .prep-showroom{direction:rtl;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:space-between;min-height:0;pointer-events:none}
+    .showroom-title{align-self:center;text-align:center;padding:8px 18px;background:#08090a99;border:1px solid #9c7d5b55;min-width:210px}
+    .showroom-title span{display:block;color:#bba582;font:8px Arial;letter-spacing:3px;direction:ltr}
+    .showroom-title b{display:block;color:#eee2d0;font-size:16px;margin-top:5px}
+    .avatar-drag{position:absolute;inset:34px 0 30px;pointer-events:auto;touch-action:pan-y;cursor:grab;outline:none}
+    .avatar-drag:active{cursor:grabbing}
+    .avatar-orbit{position:absolute;left:50%;top:57%;border:1px solid #c5a77c22;border-radius:50%;transform:translate(-50%,-50%) rotate(-14deg);pointer-events:none}
+    .orbit-one{width:min(36vw,360px);height:min(12vw,115px)}.orbit-two{width:min(28vw,280px);height:min(9vw,85px);transform:translate(-50%,-50%) rotate(18deg);border-color:#a3292e33}
+    .avatar-ground{position:absolute;left:50%;top:72%;width:min(28vw,270px);height:50px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#bd9b6d2b 0%,#801a1c18 40%,transparent 74%);filter:blur(7px)}
+    .avatar-hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:9px;color:#afa18f;white-space:nowrap;background:#0708099c;padding:7px 12px;border:1px solid #92775a44;pointer-events:none}
+    .avatar-hint span{font-size:15px;color:#cba77c;margin-left:6px}
+    .showroom-caption{display:flex;align-items:center;gap:9px;align-self:center;background:#060708d9;border:1px solid #90714e5c;padding:8px 13px;direction:ltr}
+    .showroom-caption .live-dot{width:6px;height:6px}.showroom-caption span:nth-child(2){font:8px Arial;letter-spacing:2px;color:#a99983}.showroom-caption b{font:12px Impact;color:#e6d4bc;letter-spacing:1px;margin-left:10px}
+    .wardrobe-panel{padding:13px;display:flex;flex-direction:column;gap:11px}
+    .wardrobe-head{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #79634d55;padding-bottom:11px}
+    .wardrobe-head span:first-child{display:block;font:8px Arial;color:#b69d7d;letter-spacing:2px;direction:ltr}
+    .wardrobe-head b{display:block;color:#f0e5d6;font-size:16px;margin-top:4px}
+    .wardrobe-count{font:8px Arial!important;color:#948777!important;letter-spacing:1px!important}
+    .wardrobe-count strong{font:16px Impact;color:#c23a3f;margin-left:5px}
+    .wardrobe-tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+    .wardrobe-tabs::-webkit-scrollbar{display:none}
+    .wardrobe-tab{flex:0 0 auto;border:1px solid #59493b;background:#0a0b0c;padding:8px 9px;color:#9d9386;font-size:9px;white-space:nowrap}
+    .wardrobe-tab.active{background:linear-gradient(120deg,#702126,#261214);border-color:#b44347;color:#f3e6d7;box-shadow:0 0 16px #9f252c33}
+    .wardrobe-scroll{overflow:auto;min-height:0;flex:1;scrollbar-width:thin;scrollbar-color:#745c45 #111}
+    .wardrobe-category{display:none;animation:wardrobeIn .18s ease}.wardrobe-category.active{display:block}
+    @keyframes wardrobeIn{from{opacity:.3;transform:translateY(4px)}to{opacity:1;transform:none}}
+    .wardrobe-section-title{font-size:11px;color:#e3d5c1;margin:4px 0 9px}.wardrobe-section-title small{display:block;font:8px Arial;color:#968674;letter-spacing:2px;margin-top:4px;direction:ltr}
+    .wardrobe-item{width:100%;display:flex;align-items:center;gap:10px;text-align:right;border:1px solid #594a3c88;background:linear-gradient(100deg,#1a1917,#0b0c0d);padding:8px;margin-bottom:7px;min-height:52px;color:#ddd1c0;transition:border-color .16s,background .16s,transform .16s}
+    .wardrobe-item:active{transform:scale(.985)}.wardrobe-item.active{border-color:#c19b6c;background:linear-gradient(100deg,#3a291f,#121111);box-shadow:inset 3px 0 #b72b32}
+    .wardrobe-item>span:nth-child(2){flex:1}.wardrobe-item b{display:block;font-size:11px}.wardrobe-item small{display:block;font:8px Arial;letter-spacing:1px;color:#9c9080;margin-top:4px;direction:ltr}.wardrobe-item i{font-style:normal;color:#d8b887;opacity:0;font-size:15px}.wardrobe-item.active i{opacity:1}
+    .item-swatch{width:32px;height:32px;border:1px solid #b5a18a66;display:grid;place-items:center;flex:0 0 auto;background:linear-gradient(135deg,#302c27,#101113)}
+    .swatch-prisoner{background:linear-gradient(135deg,#8a765b,#282e2c)}.swatch-operator{background:linear-gradient(135deg,#283c45,#0c171e)}.swatch-mechanic{background:linear-gradient(135deg,#a2642c,#29231b)}
+    .swatch-iron{background:linear-gradient(135deg,#9a9d9a,#343a3c)}.swatch-cloth{background:linear-gradient(135deg,#4b4a46,#141516)}.swatch-bare{background:linear-gradient(135deg,#b38e73,#4f3d36)}
+    .swatch-tactical{background:linear-gradient(135deg,#3c4542,#111715)}.swatch-work{background:linear-gradient(135deg,#aa682e,#3b2618)}.swatch-inmate{background:linear-gradient(135deg,#71685a,#242321)}
+    .swatch-black{background:linear-gradient(135deg,#4b4d4c,#0b0d0f)}.swatch-brown{background:linear-gradient(135deg,#98704c,#35251d)}.swatch-red,.swatch-redlight{background:linear-gradient(135deg,#bd3335,#321015)}
+    .swatch-classic{background:linear-gradient(135deg,#d2c5a3,#44413a)}.swatch-industrial{background:linear-gradient(135deg,#b4b5b2,#383b3c)}
+    .swatch-none{color:#8c8378}.swatch-badge{font:17px Impact;color:#d2b98e}.swatch-hazard{color:#efc34b}
+    .accessory-subtitle{border-top:1px solid #735d4655;padding-top:11px;margin-top:13px}
+    .wardrobe-toast{position:absolute;bottom:54px;left:50%;transform:translate(-50%,8px);background:#261b13ed;border:1px solid #c59d68;color:#ead8be;padding:8px 15px;font-size:10px;opacity:0;transition:.18s;pointer-events:none;z-index:3}
+    .wardrobe-toast.show{opacity:1;transform:translate(-50%,0);animation:wardrobeFlash .35s}
+    @keyframes wardrobeFlash{0%,100%{box-shadow:0 0 0 transparent}45%{box-shadow:0 0 22px #d6a36277}}
+    .wardrobe-foot{border-top:1px solid #76614b55;padding-top:9px;display:flex;justify-content:space-between;align-items:center;color:#9c9181;font-size:9px}
+    .wardrobe-foot b{font:8px Arial;letter-spacing:1.5px;color:#b69a75;direction:ltr}
+    .prep-bottom-bar{position:absolute;bottom:calc(8px + var(--safeB));left:clamp(12px,2vw,32px);right:clamp(12px,2vw,32px);height:86px;display:grid;grid-template-columns:minmax(155px,.72fr) minmax(220px,1.2fr) minmax(220px,.8fr);gap:10px;direction:ltr;background:linear-gradient(90deg,#08090af2,#191412ed,#08090af2);border:1px solid #91765777;padding:9px;box-shadow:0 12px 40px #0009;z-index:4}
+    .test-current{direction:rtl;text-align:right;background:#0b0c0dde;border:1px solid #735d47;padding:8px 13px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+    .test-current span{font-size:8px;color:#ae9b81}.test-current b{font-size:14px;color:#f0e4d2;margin-top:3px}.test-current small{font:10px Arial;color:#ba373d;margin-top:3px;direction:ltr}.test-current small i{font-style:normal;margin-left:10px;color:#b39b7d}
+    .start-test-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(110deg,#a5252c,#581319);border:1px solid #d04c50;color:#fff;box-shadow:inset 0 1px #ffffff28,0 0 25px #9c202838}
+    .start-test-btn span{font-size:11px}.start-test-btn b{font-size:16px}.start-test-btn small{font:8px Arial;letter-spacing:2px;opacity:.8}
+    .prep-quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .quick-action{background:#0b0c0dde;border:1px solid #6d5945;color:#cdb99d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+    .quick-action>span{font-size:19px}.quick-action small{font-size:8px;color:#a99a85}
+    .prep-lobby .signature{display:none!important}
+    .stage-select-panel{border-radius:2px}
+    .achievement-panel,.store-panel{width:min(570px,100%)}
+    .achievement-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:17px}
+    .achievement-card{border:1px solid #6c5843;background:linear-gradient(130deg,#211c17,#090a0b);padding:16px;display:flex;flex-direction:column;gap:6px;opacity:.48;filter:grayscale(.65)}
+    .achievement-card.unlocked{opacity:1;filter:none;border-color:#c09a69;box-shadow:inset 3px 0 #ad2d33}
+    .achievement-card span{font:22px Impact;color:#b8343a}.achievement-card b{font-size:12px;color:#eadcc9}.achievement-card small{font-size:10px;color:#9d907e}
+    .store-items{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}.store-items>div{border:1px solid #705b45;background:#111212;padding:16px;display:flex;flex-direction:column;gap:8px}.store-icon{font-size:25px;color:#d0a66e}.store-items b{font-size:12px}.store-items small{font-size:10px;color:#9c9184;line-height:1.7}
+    @media(max-width:1000px){
+      .prep-grid{grid-template-columns:minmax(165px,.7fr) minmax(220px,1fr) minmax(250px,.95fr);gap:8px}
+      .prep-profile{padding:10px}.wardrobe-panel{padding:10px}.profile-stats{gap:5px}.profile-stats div{padding:7px 4px}
+      .wardrobe-tab{padding:7px;font-size:8px}.wardrobe-item{min-height:46px;padding:6px}.item-swatch{width:27px;height:27px}
+      .prep-bottom-bar{grid-template-columns:minmax(135px,.7fr) minmax(185px,1.1fr) minmax(185px,.8fr)}
+    }
+    @media(max-width:720px){
+      .prep-topbar{height:42px}.prep-status{font-size:7px;letter-spacing:1px}.prep-brand{font-size:11px}.prep-brand-mark{width:29px;height:29px}
+      .prep-grid{top:calc(62px + var(--safeT));bottom:calc(95px + var(--safeB));grid-template-columns:minmax(100px,.75fr) minmax(0,1.1fr);grid-template-rows:minmax(150px,.8fr) minmax(180px,1.2fr);gap:7px;overflow:auto}
+      .prep-profile{grid-column:1;grid-row:1;padding:8px;gap:7px}
+      .prep-panel-head{font-size:7px;padding-bottom:6px}.player-card{padding:8px}.player-avatar{width:43px;height:43px;font-size:18px;margin-bottom:6px}
+      .player-name{font-size:14px}.player-name small{font-size:8px}.player-id{font-size:7px;margin:6px 0}.player-rank{padding:5px}.player-rank b{font-size:9px}.player-rank i{font-size:14px}
+      .profile-stats{gap:4px}.profile-stats div{padding:5px 3px}.profile-stats strong{font-size:15px}.profile-stats span{font-size:7px}
+      .prep-side-action{padding:7px;gap:6px}.side-action-icon{font-size:17px}.prep-side-action b{font-size:9px}.prep-side-action small{font-size:6px}.profile-foot{font-size:7px}
+      .prep-showroom{grid-column:2;grid-row:1;min-height:180px;overflow:hidden}
+      .showroom-title{padding:5px 8px;min-width:130px}.showroom-title span{font-size:6px;letter-spacing:1px}.showroom-title b{font-size:11px;margin-top:3px}
+      .avatar-drag{inset:25px 0 15px}.orbit-one{width:60vw;height:20vw}.orbit-two{width:45vw;height:15vw}.avatar-ground{top:74%;width:55vw}
+      .avatar-hint{font-size:7px;bottom:3px;padding:4px 6px}.showroom-caption{padding:5px 7px;gap:4px}.showroom-caption span:nth-child(2){font-size:6px}.showroom-caption b{font-size:8px;margin-left:2px}
+      .wardrobe-panel{grid-column:1 / -1;grid-row:2;min-height:0;padding:8px;gap:6px}
+      .wardrobe-head{padding-bottom:6px}.wardrobe-head b{font-size:12px}.wardrobe-head span:first-child{font-size:6px}.wardrobe-count{font-size:6px!important}
+      .wardrobe-tabs{gap:3px}.wardrobe-tab{font-size:7px;padding:6px 7px}
+      .wardrobe-scroll{max-height:none}.wardrobe-category{display:none}.wardrobe-category.active{display:block}
+      .wardrobe-section-title{font-size:9px;margin:2px 0 5px}.wardrobe-section-title small{font-size:6px}
+      .wardrobe-item{width:calc(50% - 5px);display:inline-flex;vertical-align:top;margin:0 2px 5px 0;min-height:37px;padding:5px;gap:6px}
+      .item-swatch{width:23px;height:23px}.wardrobe-item b{font-size:8px}.wardrobe-item small{font-size:6px;letter-spacing:.5px}.wardrobe-item i{font-size:11px}
+      .accessory-subtitle{margin-top:6px;padding-top:6px}
+      .wardrobe-foot{font-size:7px;padding-top:5px}.wardrobe-foot b{font-size:6px}
+      .wardrobe-toast{bottom:45px;font-size:8px}
+      .prep-bottom-bar{height:77px;bottom:calc(6px + var(--safeB));grid-template-columns:minmax(75px,.72fr) minmax(105px,1.05fr) minmax(95px,.85fr);gap:5px;padding:5px}
+      .test-current{padding:5px 6px}.test-current span{font-size:6px}.test-current b{font-size:10px}.test-current small{font-size:8px}
+      .start-test-btn b{font-size:12px}.start-test-btn small{font-size:6px;letter-spacing:1px}.start-test-btn span{font-size:9px}
+      .prep-quick-actions{gap:3px}.quick-action>span{font-size:14px}.quick-action small{font-size:6px}
+      .achievement-grid,.store-items{grid-template-columns:1fr 1fr}
+    }
+    @media(max-height:720px) and (min-width:721px){
+      .prep-grid{top:60px;bottom:94px}.prep-profile{gap:8px;padding:10px}.player-card{padding:9px}.player-avatar{width:52px;height:52px}
+      .lobby-stats strong{font-size:17px}.wardrobe-panel{gap:7px;padding:9px}.wardrobe-item{min-height:40px;padding:5px}
+      .prep-bottom-bar{height:76px}
+    }
   </style>
 </head>
 <body>
@@ -107,33 +237,113 @@
       <div class="intro-credit">CREATED BY MOHAMMED AL-SHAHRANI <b>•</b> @nqf</div>
     </div>
   </section>
-  <section id="lobby" class="screen lobby-screen">
-    <div class="lobby-layout">
-      <div class="lobby-copy">
-        <div class="chapter-tag"><span>01</span> THE FIRST TEST / الاختبار الأول</div>
-        <div class="lobby-brand">SAW WITH<span>HAMOOD</span></div>
-        <div class="lobby-separator"><i></i><span>THE GAME BEGINS HERE</span></div>
-        <h2>هل أنت مستعد<br><em>لمواجهة الاختبار؟</em></h2>
-        <p>أنت في مكان لا يعرف الرحمة. فتّش كل زاوية، اجمع الأدلة، حلّ الألغاز، واخرج قبل أن ينتهي الوقت.</p>
-        <div class="lobby-stats"><div><strong>04</strong><span>اختبارات</span></div><div><strong>01:30</strong><span>وقت البداية</span></div><div><strong>01</strong><span>فرصة واحدة</span></div></div>
-      </div>
-      <div class="lobby-menu-panel">
-        <div class="menu-panel-top"><span class="live-dot"></span> SYSTEM ONLINE <span>•</span> TEST FACILITY</div>
-        <div class="menu-panel-title">القائمة الرئيسية <small>MAIN MENU</small></div>
-        <div class="menu">
-          <button id="play" class="btn primary menu-action"><span class="menu-num">01</span><span><b>ابدأ الاختبار</b><small>START THE GAME</small></span><i>←</i></button>
-          <button id="settings" class="btn menu-action"><span class="menu-num">02</span><span><b>الإعدادات</b><small>GAME SETTINGS</small></span><i>←</i></button>
-          <button id="credits" class="btn menu-action"><span class="menu-num">03</span><span><b>حقوق المشروع</b><small>CREDITS & INFO</small></span><i>←</i></button>
+  <section id="lobby" class="screen prep-lobby">
+    <div class="prep-topbar">
+      <div class="prep-brand"><span class="prep-brand-mark">S</span><span>SAW WITH HAMOOD<small>THE TEST FACILITY</small></span></div>
+      <div class="prep-status"><i></i> FACILITY ONLINE <span>•</span> BUILD 03</div>
+      <div class="prep-top-actions"><button id="credits" class="prep-icon-btn" aria-label="الحقوق">ⓘ</button></div>
+    </div>
+    <div class="prep-grid">
+      <aside class="prep-profile">
+        <div class="prep-panel-head"><span>PLAYER DOSSIER</span><b>01 / 04</b></div>
+        <div class="player-card">
+          <div class="player-avatar"><span>MH</span><i></i></div>
+          <div class="player-name">MOHAMMED <small>المختبَر</small></div>
+          <div class="player-id">ID: NQF-001 <span>•</span> SURVIVOR</div>
+          <div class="player-rank"><span>RANK</span><b>متدرّب</b><i>01</i></div>
         </div>
-        <div class="menu-panel-foot"><span>يرجى ارتداء سماعات الرأس</span><span>HEADPHONES RECOMMENDED</span></div>
+        <div class="profile-stats">
+          <div><strong id="playerCompleted">0/4</strong><span>اختبارات مكتملة</span></div>
+          <div><strong id="playerUnlocked">01</strong><span>اختبارات مفتوحة</span></div>
+          <div><strong id="playerScrap">00</strong><span>قطع معدنية</span></div>
+        </div>
+        <button id="achievements" class="prep-side-action"><span class="side-action-icon">♜</span><span><b>غرفة الإنجازات</b><small>ACHIEVEMENT ROOM</small></span><i>←</i></button>
+        <div class="profile-foot"><i></i> ملف اللاعب محفوظ على هذا الجهاز</div>
+      </aside>
+
+      <main class="prep-showroom">
+        <div class="showroom-title"><span>CHARACTER INSPECTION</span><b>غرفة التحضير</b></div>
+        <div id="avatarDrag" class="avatar-drag" aria-label="اسحب لتدوير الشخصية">
+          <div class="avatar-orbit orbit-one"></div><div class="avatar-orbit orbit-two"></div>
+          <div class="avatar-ground"></div>
+          <div class="avatar-hint"><span>↔</span> اسحب لتدوير الشخصية</div>
+        </div>
+        <div class="showroom-caption"><span class="live-dot"></span><span>FIELD OPERATIVE</span><b id="avatarLoadoutName">THE PRISONER</b></div>
+      </main>
+
+      <aside class="wardrobe-panel">
+        <div class="wardrobe-head"><div><span>PERSONALIZE</span><b>تخصيص الشخصية</b></div><span class="wardrobe-count">LOADOUT <strong>01</strong></span></div>
+        <div class="wardrobe-tabs" role="tablist" aria-label="فئات التخصيص">
+          <button class="wardrobe-tab active" data-tab="skin">السكنات</button>
+          <button class="wardrobe-tab" data-tab="head">الرأس / القناع</button>
+          <button class="wardrobe-tab" data-tab="outfit">السترة / البدلة</button>
+          <button class="wardrobe-tab" data-tab="gloves">القفازات</button>
+          <button class="wardrobe-tab" data-tab="accessories">الإضافات</button>
+        </div>
+        <div class="wardrobe-scroll">
+          <div class="wardrobe-category active" data-category="skin">
+            <div class="wardrobe-section-title">اختر مظهر الشخصية <small>CHARACTER SKIN</small></div>
+            <button class="wardrobe-item active" data-slot="skin" data-value="prisoner"><span class="item-swatch swatch-prisoner"></span><span><b>السجين</b><small>THE PRISONER</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="skin" data-value="operator"><span class="item-swatch swatch-operator"></span><span><b>العميل</b><small>FIELD OPERATIVE</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="skin" data-value="mechanic"><span class="item-swatch swatch-mechanic"></span><span><b>الفني</b><small>MAINTENANCE CREW</small></span><i>✓</i></button>
+          </div>
+          <div class="wardrobe-category" data-category="head">
+            <div class="wardrobe-section-title">غطاء الرأس والقناع <small>HEADGEAR</small></div>
+            <button class="wardrobe-item active" data-slot="head" data-value="iron"><span class="item-swatch swatch-iron"></span><span><b>قناع حديدي</b><small>WORN IRON MASK</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="head" data-value="cloth"><span class="item-swatch swatch-cloth"></span><span><b>قناع قماشي</b><small>DARK CLOTH MASK</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="head" data-value="bare"><span class="item-swatch swatch-bare"></span><span><b>بدون قناع</b><small>NO MASK</small></span><i>✓</i></button>
+          </div>
+          <div class="wardrobe-category" data-category="outfit">
+            <div class="wardrobe-section-title">السترة والبدلة <small>BODY ARMOR</small></div>
+            <button class="wardrobe-item active" data-slot="outfit" data-value="tactical"><span class="item-swatch swatch-tactical"></span><span><b>سترة تكتيكية</b><small>TACTICAL VEST</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="outfit" data-value="work"><span class="item-swatch swatch-work"></span><span><b>بدلة صيانة</b><small>UTILITY SUIT</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="outfit" data-value="inmate"><span class="item-swatch swatch-inmate"></span><span><b>ملابس السجن</b><small>INMATE UNIFORM</small></span><i>✓</i></button>
+          </div>
+          <div class="wardrobe-category" data-category="gloves">
+            <div class="wardrobe-section-title">القفازات <small>HAND GEAR</small></div>
+            <button class="wardrobe-item active" data-slot="gloves" data-value="black"><span class="item-swatch swatch-black"></span><span><b>قفازات سوداء</b><small>BLACK LEATHER</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="gloves" data-value="brown"><span class="item-swatch swatch-brown"></span><span><b>جلد بني</b><small>WORN LEATHER</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="gloves" data-value="red"><span class="item-swatch swatch-red"></span><span><b>قفازات حمراء</b><small>RED EDITION</small></span><i>✓</i></button>
+          </div>
+          <div class="wardrobe-category" data-category="accessories">
+            <div class="wardrobe-section-title">شكل الكشاف <small>FLASHLIGHT TYPE</small></div>
+            <button class="wardrobe-item active" data-slot="flashlight" data-value="classic"><span class="item-swatch swatch-classic"></span><span><b>كشاف كلاسيكي</b><small>STANDARD BEAM</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="flashlight" data-value="red"><span class="item-swatch swatch-redlight"></span><span><b>كشاف طوارئ أحمر</b><small>RED EMERGENCY</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="flashlight" data-value="industrial"><span class="item-swatch swatch-industrial"></span><span><b>كشاف صناعي</b><small>HEAVY DUTY</small></span><i>✓</i></button>
+            <div class="wardrobe-section-title accessory-subtitle">الشارات <small>BADGES</small></div>
+            <button class="wardrobe-item active" data-slot="badge" data-value="none"><span class="item-swatch swatch-none">—</span><span><b>بدون شارة</b><small>NO BADGE</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="badge" data-value="saw"><span class="item-swatch swatch-badge">S</span><span><b>شارة الاختبار</b><small>TEST FACILITY</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="badge" data-value="hazard"><span class="item-swatch swatch-hazard">⚡</span><span><b>تحذير الخطر</b><small>HAZARD MARK</small></span><i>✓</i></button>
+          </div>
+        </div>
+        <div id="wardrobeToast" class="wardrobe-toast">تم تجهيز العنصر</div>
+        <div class="wardrobe-foot"><span><i></i> التغييرات تحفظ تلقائياً</span><b>LOCAL LOADOUT</b></div>
+      </aside>
+    </div>
+    <div class="prep-bottom-bar">
+      <button id="selectTest" class="test-current"><span>الاختبار الحالي</span><b id="selectedTestTitle">الزنزانة</b><small id="selectedTestTime">01:30 <i>⌄</i></small></button>
+      <button id="play" class="start-test-btn"><span>▶</span><b>بدء الاختبار</b><small>START TEST 01</small></button>
+      <div class="prep-quick-actions">
+        <button id="settings" class="quick-action"><span>⚙</span><small>الإعدادات</small></button>
+        <button id="store" class="quick-action"><span>▣</span><small>المتجر</small></button>
+        <button id="prepCredits" class="quick-action"><span>ⓘ</span><small>المعلومات</small></button>
       </div>
-      <div class="lobby-footer"><span>MOHAMMED AL-SHAHRANI <b>•</b> @nqf</span><span>SAW WITH HAMOOD <b>—</b> BUILD 02</span></div>
     </div>
   </section>
-  <section id="stageSelect" class="screen center"><div class="panel"><h2>اختر الاختبار</h2><p>تُفتح المراحل بالتتابع بعد اجتياز المرحلة السابقة.</p><div id="stageGrid" class="stage-grid"></div><div class="modal-actions"><button id="stageBack" class="btn secondary">عودة</button></div></div></section>
+  <section id="stageSelect" class="screen center"><div class="panel stage-select-panel"><div class="eyebrow">SELECT TEST</div><h2>اختر الاختبار</h2><p>تُفتح المراحل بالتتابع بعد اجتياز المرحلة السابقة.</p><div id="stageGrid" class="stage-grid"></div><div class="modal-actions"><button id="stageBack" class="btn secondary">عودة إلى غرفة التحضير</button></div></div></section>
   <section id="gameUI"><div class="hud"><div class="hud-box"><div class="hud-label">TIME LEFT</div><div id="timer" class="timer">01:30</div></div><div class="hud-box"><div class="hud-label">CURRENT TEST</div><div id="stageName" class="stage-label">الزنزانة</div></div></div><div id="objective" class="objective">الهدف: اعثر على المفتاح وافتح باب الزنزانة.</div><button id="pause" class="btn secondary ghost pause">Ⅱ</button><div class="crosshair"></div><button id="interact" class="interact">تفاعل</button><button id="flashToggle" class="flash-toggle">🔦</button><div class="battery"><div class="battery-top"><span>BATTERY</span><span id="batteryText">100%</span></div><div class="battery-bar"><div id="batteryFill" class="battery-fill"></div></div></div><div class="joy-wrap"><div id="joystick" class="joystick"><div id="joyKnob" class="joy-knob"></div></div><div class="joy-hint">اسحب للتحرك</div></div><div id="lookArea" class="look-area"></div><div class="look-hint">اسحب هنا للنظر</div><div id="toast" class="toast"></div></section>
   <section id="settingsPanel" class="screen center"><div class="panel"><h2>الإعدادات</h2><div class="settings-row"><label for="musicLevel">الموسيقى</label><input id="musicLevel" type="range" min="0" max="100" value="25"></div><div class="settings-row"><label for="sfxLevel">المؤثرات</label><input id="sfxLevel" type="range" min="0" max="100" value="75"></div><div class="settings-row"><label for="voiceLevel">الصوت البشري</label><input id="voiceLevel" type="range" min="0" max="100" value="80"></div><div class="settings-row"><label for="sensitivity">حساسية النظر</label><input id="sensitivity" type="range" min="20" max="120" value="65"></div><div class="settings-row"><label for="quality">جودة الرسوميات</label><select id="quality"><option value="low">منخفض</option><option value="medium">متوسط</option><option value="high" selected>عالي</option></select></div><div class="reset-row"><button id="resetProgress" class="btn danger secondary">إعادة ضبط التقدم</button><button id="settingsBack" class="btn secondary">عودة</button></div></div></section>
   <section id="creditsPanel" class="screen center"><div class="panel" style="text-align:center"><h2>حقوق المشروع</h2><div class="logo" style="font-size:48px">SAW WITH<span>HAMOOD</span></div><p>المالك والمصمم: محمد الشهراني</p><p>TikTok: <b dir="ltr">@nqf</b></p><div class="modal-actions"><button id="copyTikTok" class="btn secondary">نسخ الحساب</button><button id="openTikTok" class="btn secondary">فتح TikTok</button><button id="creditsBack" class="btn secondary">عودة</button></div></div></section>
+  <section id="achievementsPanel" class="screen center"><div class="panel achievement-panel"><div class="eyebrow">ACHIEVEMENT ROOM</div><h2>غرفة الإنجازات</h2><p>كل اختبار تنجو منه يضيف علامة إلى ملفك.</p><div id="achievementGrid" class="achievement-grid">
+    <div class="achievement-card" data-achievement="1"><span>01</span><b>الهروب الأول</b><small>اجتز اختبار الزنزانة</small></div>
+    <div class="achievement-card" data-achievement="2"><span>02</span><b>إيقاف التروس</b><small>أوقف آلة غرفة التروس</small></div>
+    <div class="achievement-card" data-achievement="3"><span>03</span><b>إعادة الطاقة</b><small>أعد تشغيل ممر الفخاخ</small></div>
+    <div class="achievement-card" data-achievement="4"><span>04</span><b>النجاة النهائية</b><small>أكمل الاختبارات الأربعة</small></div>
+  </div><div class="modal-actions"><button id="achievementsBack" class="btn secondary">عودة إلى التحضير</button></div></div></section>
+  <section id="storePanel" class="screen center"><div class="panel store-panel"><div class="eyebrow">SUPPLY DEPOT</div><h2>المتجر وفتح المعدات</h2><p>تُفتح القطع الإضافية بإنجاز الاختبارات. تجهيزك الحالي محفوظ محلياً.</p><div class="store-items">
+    <div><span class="store-icon">◈</span><b>صندوق المعدات</b><small>افتح 2 اختبار لعرض قطع إضافية</small></div>
+    <div><span class="store-icon">✦</span><b>شارة الناجي</b><small>تُفتح بعد إكمال جميع الاختبارات</small></div>
+  </div><div class="modal-actions"><button id="storeBack" class="btn secondary">عودة إلى التحضير</button></div></div></section>
   <div id="modalRoot" class="screen center" style="z-index:20;background:#000b"></div><div class="signature">Mohammed Al‑Shahrani | @nqf</div>
   
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
