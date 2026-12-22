@@ -119,13 +119,53 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   }
   function makeDoor(parent,label,action){
     const group=new THREE.Group();group.position.set(0,0,-4.82);parent.add(group);
-    box(group,0,1.45,0,2.2,2.9,.18,MAT.dark);box(group,0,1.45,.12,1.82,2.55,.07,MAT.rust);
-    for(let i=-4;i<=4;i++){box(group,i*.19,1.45,.18,.055,2.55,.08,MAT.metal);}
-    for(let y=.25;y<2.75;y+=.48)box(group,0,y,.18,1.83,.045,.085,MAT.metal);
-    box(group,.62,1.4,.27,.23,.38,.08,MAT.yellow);
-    const sign=box(group,.62,2.3,.24,.42,.4,.06,MAT.yellow);sign.name='warning sign';
-    return addInteractable(group,label,action,4.2);
+    box(group,0,1.47,0,2.32,3.02,.24,MAT.dark);
+    box(group,-1.02,1.48,.16,.16,3.02,.24,MAT.metal);box(group,1.02,1.48,.16,.16,3.02,.24,MAT.metal);
+    box(group,0,2.91,.16,2.2,.16,.24,MAT.metal);box(group,0,.055,.16,2.2,.16,.24,MAT.metal);
+    const slab=box(group,0,1.48,.23,1.86,2.7,.12,MAT.rust);
+    for(let y=.32;y<1.9;y+=.43){box(group,0,y,.305,1.72,.055,.035,MAT.metal);for(const x of [-.77,.77])sphere(group,x,y,.34,.034,MAT.yellow);}
+    box(group,0,.35,.32,1.72,.24,.045,MAT.dark);box(group,0,1.18,.34,1.72,.06,.04,MAT.dark);
+    box(group,0,2.23,.31,1.36,.88,.075,MAT.dark);box(group,0,2.23,.36,1.22,.74,.035,MAT.metal);
+    for(let x=-.52;x<=.53;x+=.26)cylinder(group,x,2.23,.405,.026,.026,.73,MAT.rust,10);
+    box(group,0,2.23,.405,1.22,.04,.045,MAT.rust);
+    for(const y of [.38,1.33,2.52]){cylinder(group,-.91,y,.35,.075,.075,.26,MAT.metal,14,[0,0,Math.PI/2]);sphere(group,-.91,y,.49,.045,MAT.yellow);}
+    box(group,.69,1.46,.39,.22,.38,.11,MAT.dark);cylinder(group,.68,1.45,.47,.055,.055,.11,MAT.yellow,12,[Math.PI/2,0,0]);
+    box(group,-.68,.75,.36,.18,.38,.06,MAT.dark);
+    const tri=new THREE.Shape();tri.moveTo(-.28,-.2);tri.lineTo(.28,-.2);tri.lineTo(0,.28);tri.closePath();
+    const triGeo=new THREE.ShapeGeometry(tri);
+    const sign=new THREE.Mesh(triGeo,new THREE.MeshStandardMaterial({color:0xe5bb42,roughness:.62,metalness:.08,side:THREE.DoubleSide}));sign.position.set(0,.88,.39);group.add(sign);
+    const warningStroke=new THREE.Mesh(new THREE.EdgesGeometry(triGeo),new THREE.LineBasicMaterial({color:0x24211a}));warningStroke.position.copy(sign.position);warningStroke.position.z+=.006;group.add(warningStroke);
+    box(group,0,.53,.405,.11,.08,.035,MAT.dark);
+    for(const x of [-.88,.88])for(const y of [.18,2.78])sphere(group,x,y,.34,.04,MAT.yellow);
+    box(group,0,-.07,.32,2.15,.12,.42,MAT.dark);
+    sphere(group,.82,2.94,.24,.055,new THREE.MeshStandardMaterial({color:0xff3737,emissive:0xff1111,emissiveIntensity:2.4}));
+    const statusLight=new THREE.PointLight(0xff2525,1.5,3,2);statusLight.position.set(.82,2.93,.72);group.add(statusLight);
+    slab.castShadow=true;slab.receiveShadow=true;
+    return addInteractable(group,label,action,4.6);
   }
+  function addIndustrialDetails(parent){
+    for(const x of [-5.45,-4.15,4.15,5.45]){
+      box(parent,x,2.15,-5.28,.12,4.05,.18,MAT.metal);
+      for(const y of [.32,1.95,3.7])sphere(parent,x,y,-5.16,.055,MAT.yellow);
+    }
+    for(const side of [-1,1]){
+      for(const y of [3.55,3.78])cylinder(parent,side*5.58,y,-.15,.052,.052,9.5,MAT.rust,12,[Math.PI/2,0,0]);
+      for(let z=-4.4;z<=4.5;z+=1.5)box(parent,side*5.49,3.34,z,.12,.12,.16,MAT.dark);
+    }
+    for(const z of [-4.3,-1.6,1.2,4.0]){box(parent,0,4.34,z,11.2,.13,.2,MAT.metal);box(parent,0,4.24,z,11.2,.035,.26,MAT.dark);}
+    box(parent,.4,.018,-.45,2.2,.035,.32,MAT.dark);
+    for(let i=0;i<13;i++)box(parent,-.58+i*.16,.043,-.45,.025,.018,.28,MAT.metal);
+    const puddleMat=new THREE.MeshPhysicalMaterial({color:0x424447,roughness:.16,metalness:.18,transparent:true,opacity:.36,clearcoat:1,clearcoatRoughness:.08,depthWrite:false});
+    for(const p of [[-3.8,.012,2.8,1.05,.48],[2.6,.014,-.3,1.3,.56],[-.6,.013,-3.0,.75,.32]]){
+      const puddle=new THREE.Mesh(new THREE.CircleGeometry(1,36),puddleMat);puddle.rotation.x=-Math.PI/2;puddle.position.set(p[0],p[1],p[2]);puddle.scale.set(p[3],p[4],1);parent.add(puddle);
+    }
+    const cableCurve=new THREE.CatmullRomCurve3([new THREE.Vector3(5.55,3.8,-4.5),new THREE.Vector3(5.25,3.35,-3.95),new THREE.Vector3(5.45,2.75,-3.4),new THREE.Vector3(5.5,2.45,-2.9)]);
+    parent.add(new THREE.Mesh(new THREE.TubeGeometry(cableCurve,28,.026,8,false),MAT.dark));
+    for(let i=0;i<14;i++){const stripe=box(parent,-4.9+i*.7,.16,-5.22,.34,.12,.035,i%2?MAT.yellow:MAT.dark);stripe.rotation.z=-.12;}
+    sphere(parent,0,3.55,-4.94,.13,new THREE.MeshStandardMaterial({color:0xff4945,emissive:0xff1717,emissiveIntensity:3.5}));
+    const beaconLight=new THREE.PointLight(0xff2029,5.5,12,1.6);beaconLight.position.set(0,3.55,-4.2);parent.add(beaconLight);redLights.push({light:beaconLight,phase:1.2});
+  }
+
   function createRoom(stage){
     clearWorld();worldGroup=new THREE.Group();scene.add(worldGroup);
     // Ground, rough concrete shell and reinforced ceiling.
@@ -134,7 +174,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     // Wall seams / floor drain details.
     for(let x=-5;x<=5;x+=1.25){box(worldGroup,x,2.2,-5.31,.025,4.0,.012,MAT.dark);}
     for(let z=-4.8;z<=4.8;z+=1.2){box(worldGroup,-5.72,.02,z,.015,.025,.8,MAT.metal);}
-    makeLamp(worldGroup,-3.8,3.9,-2.8);makeLamp(worldGroup,3.7,3.9,1.2);
+    addIndustrialDetails(worldGroup);makeLamp(worldGroup,-3.8,3.9,-2.8);makeLamp(worldGroup,3.7,3.9,1.2);makeLamp(worldGroup,0,4.0,-4.65);
     // Ceiling pipes.
     for(let x of [-4.7,-4.35])cylinder(worldGroup,x,4.04,0,.075,.075,9,MAT.rust,10,[Math.PI/2,0,0]);
     // Warning graphics as physical sign strips.
