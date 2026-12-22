@@ -200,7 +200,7 @@ function makeOperative(parent,index,scale=1){
  for(const side of [-1,1]){const strap=addBox(g,side*.12,1.31,-.205,.045,.56,.025,accent);strap.rotation.z=-side*.2}
  for(let i=0;i<3;i++){const clip=addBox(g,-.18+i*.18,.99,-.21,.09,.08,.045,gear);clip.rotation.z=.04}
  if(index===1){const medkit=addBox(g,.25,1.18,.3,.28,.32,.18,makeMat(0xddd8ca,.75));medkit.rotation.z=-.05;addBox(g,.25,1.18,.205,.16,.04,.025,accent);addBox(g,.25,1.18,.205,.04,.16,.025,accent)}
- if(index===2){const tool=addBox(g,-.28,1.13,.18,.12,.38,.12,metalMat());tool.rotation.z=-.2}
+ if(index===2){const tool=addBox(g,-.28,1.13,.18,.12,.38,.12,metal);tool.rotation.z=-.2}
  if(index===3){const strap=addBox(g,0,1.55,.22,.06,.36,.06,accent);strap.rotation.z=.1}
  g.userData={index,leftUpper,leftLower,rightUpper,rightLower,head,backpack};return g;
 }
