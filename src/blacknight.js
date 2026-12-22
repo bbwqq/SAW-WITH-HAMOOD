@@ -272,9 +272,24 @@ function tickGame(dt,t){
  const pulse=(Math.sin(t*2.4)+1)/2;
  $('sanityFill').style.width=sanity+'%';$('hudSanity').textContent=Math.round(sanity)+'%';
  camera.rotation.set(pitch,yaw,0,'YXZ');
- const targetDistance=ghostRoot?camera.position.distanceTo(ghostRoot.position):99;
+ let targetDistance=ghostRoot?camera.position.distanceTo(ghostRoot.position):99;
+ if(ghostRoot){
+  const dx=camera.position.x-ghostRoot.position.x,dz=camera.position.z-ghostRoot.position.z;
+  const dist=Math.max(.001,Math.hypot(dx,dz)),hunting=dist<10.5;
+  if(hunting){
+   const chaseSpeed=(.38+chaseFactor*.72)*(selectedStage>=5?1.12:1);
+   ghostRoot.position.x+=dx/dist*chaseSpeed*dt;ghostRoot.position.z+=dz/dist*chaseSpeed*dt;
+   ghostRoot.rotation.y=Math.atan2(dx,dz);
+  }else{
+   ghostRoot.position.x=Math.sin(t*.42)*.55;
+   ghostRoot.position.z=-8.6+Math.sin(t*.7)*.7;
+  }
+  ghostRoot.position.y=1+Math.sin(t*1.4)*.13;
+  ghostRoot.visible=dist<12||Math.sin(t*.25)>.92;
+  targetDistance=camera.position.distanceTo(ghostRoot.position);
+ }
  if(targetDistance<7){sanity=clamp(sanity-d.sanity*dt*1.5,0,100);if(sanity<48&&Math.random()<dt*.12)activateScare()}
- if(ghostRoot){ghostRoot.position.z=-8.6+Math.sin(t*.7)*.7;ghostRoot.position.y=1+Math.sin(t*1.4)*.13;ghostRoot.visible=targetDistance<12||Math.sin(t*.25)>0.92;if(targetDistance<5.5){camera.position.x+=Math.sin(t*4)*.008;activateScare()}}
+ if(ghostRoot&&targetDistance<1.55){activateScare();ghostRoot.position.set(0,1,-8.6)}
  if(targetDistance>9&&sanity<100)sanity=clamp(sanity+dt*.7,0,100);
  gameClock-=dt;if(gameClock<=0){gameClock=0;failChapter()}
  const remain=Math.floor(gameClock);$('hudStage').textContent=String(selectedStage).padStart(2,'0')+' / 06';$('hudPlayers').textContent=String(players.length||1).padStart(2,'0')+' / 04';
@@ -306,6 +321,7 @@ function setupControls(){
  canvas.addEventListener('click',()=>{if(gameActive&&!isMobile()&&canvas.requestPointerLock)canvas.requestPointerLock()});
  document.addEventListener('pointerlockchange',()=>{pointerLocked=document.pointerLockElement===canvas});
  document.addEventListener('mousemove',e=>{if(pointerLocked&&gameActive){yaw-=e.movementX*.0025;pitch=clamp(pitch-e.movementY*.0025,-1.2,1.2)}});
+document.addEventListener('mousedown',e=>{if(gameActive&&pointerLocked&&e.button===0&&selectedTool==='pistol')shoot()});
  $('lookZone').addEventListener('pointerdown',e=>{if(!gameActive)return;lookPointer=e.pointerId;lastPointer={x:e.clientX,y:e.clientY};$('lookZone').setPointerCapture(e.pointerId)});
  $('lookZone').addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer||!lastPointer)return;yaw-=(e.clientX-lastPointer.x)*.004;pitch=clamp(pitch-(e.clientY-lastPointer.y)*.004,-1.2,1.2);lastPointer={x:e.clientX,y:e.clientY}});
  $('lookZone').addEventListener('pointerup',e=>{if(e.pointerId===lookPointer)lookPointer=null});
@@ -315,10 +331,21 @@ function setupControls(){
 }
 function moveJoy(e){const r=$('joyBase').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),scale=Math.min(1,d/(r.width*.36));joystickAxis={x:dx/(d||1)*scale,y:dy/(d||1)*scale};move={x:joystickAxis.x,z:joystickAxis.y};$('joyKnob').style.transform='translate(calc(-50% + '+joystickAxis.x*27+'px),calc(-50% + '+joystickAxis.y*27+'px))'}
 function chooseTool(name){selectedTool=name;document.querySelectorAll('.tool-button').forEach(b=>b.classList.toggle('active',b.dataset.tool===name));if(viewWeapon)viewWeapon.userData.pistol.visible=name==='pistol';toast('الأداة المحددة: '+name)}
+
+function shoot(){
+ if(!gameActive)return;
+ if(ammo<=0){toast('لا توجد ذخيرة');return}
+ ammo--;sound('shot');toast('طلقات متبقية: '+ammo);
+ if(ghostRoot&&camera.position.distanceTo(ghostRoot.position)<7){
+  ghostRoot.position.z-=1.8;sanity=clamp(sanity+4,0,100);fxShake=.12;
+  toast('أبطأت الكيان مؤقتاً — الطلقات ليست تطهيراً');
+ }
+ if(viewWeapon?.userData?.lens){viewWeapon.userData.lens.material.color.set(0xffb45c);setTimeout(()=>{if(viewWeapon?.userData?.lens)viewWeapon.userData.lens.material.color.set(flashlightOn?0xffefc9:0x2b2b2b)},90)}
+}
 function initAudio(){if(audioCtx)return;try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();masterGain=audioCtx.createGain();masterGain.gain.value=(Number($('audioVolume').value)||75)/100;masterGain.connect(audioCtx.destination);const osc=audioCtx.createOscillator(),gain=audioCtx.createGain(),filter=audioCtx.createBiquadFilter();osc.type='sawtooth';osc.frequency.value=42;filter.type='lowpass';filter.frequency.value=110;gain.gain.value=.018;osc.connect(filter).connect(gain).connect(masterGain);osc.start();ambientOsc=[osc,gain,filter]}catch{}}
 function tone(freq,duration,type='sine',vol=.12,slide=1){if(!audioCtx)return;const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.setValueAtTime(freq,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(20,freq*slide),audioCtx.currentTime+duration);g.gain.setValueAtTime(.0001,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(vol,audioCtx.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,audioCtx.currentTime+duration);o.connect(g).connect(masterGain);o.start();o.stop(audioCtx.currentTime+duration+.03)}
 function noise(duration,vol=.1,filterFreq=800){if(!audioCtx)return;const n=Math.floor(audioCtx.sampleRate*duration),b=audioCtx.createBuffer(1,n,audioCtx.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const s=audioCtx.createBufferSource(),f=audioCtx.createBiquadFilter(),g=audioCtx.createGain();s.buffer=b;f.type='lowpass';f.frequency.value=filterFreq;g.gain.value=vol;s.connect(f).connect(g).connect(masterGain);s.start()}
-function sound(kind){if(!audioCtx)return;switch(kind){case'step':tone(88,.09,'triangle',.06,.7);noise(.06,.045,300);break;case'knock':tone(58,.18,'triangle',.18,.6);setTimeout(()=>tone(52,.15,'triangle',.13,.6),190);break;case'door':noise(.45,.17,250);tone(72,.32,'sawtooth',.07,.6);break;case'pickup':tone(560,.12,'sine',.09,1.4);tone(740,.16,'sine',.06,1.1);break;case'heartbeat':tone(52,.19,'sine',.18,.6);setTimeout(()=>tone(47,.18,'sine',.13,.6),210);break;case'wind':noise(2,.09,180);break;case'scare':tone(155,.7,'sawtooth',.28,.25);noise(.55,.26,1800);if(masterGain){masterGain.gain.setTargetAtTime(.3,audioCtx.currentTime,.03);masterGain.gain.setTargetAtTime(.65,audioCtx.currentTime+1,.5)}break;}}
+function sound(kind){if(!audioCtx)return;switch(kind){case'step':tone(88,.09,'triangle',.06,.7);noise(.06,.045,300);break;case'knock':tone(58,.18,'triangle',.18,.6);setTimeout(()=>tone(52,.15,'triangle',.13,.6),190);break;case'door':noise(.45,.17,250);tone(72,.32,'sawtooth',.07,.6);break;case'pickup':tone(560,.12,'sine',.09,1.4);tone(740,.16,'sine',.06,1.1);break;case'shot':tone(92,.13,'sawtooth',.25,.32);noise(.18,.19,2200);break;case'heartbeat':tone(52,.19,'sine',.18,.6);setTimeout(()=>tone(47,.18,'sine',.13,.6),210);break;case'wind':noise(2,.09,180);break;case'scare':tone(155,.7,'sawtooth',.28,.25);noise(.55,.26,1800);if(masterGain){masterGain.gain.setTargetAtTime(.3,audioCtx.currentTime,.03);masterGain.gain.setTargetAtTime(.65,audioCtx.currentTime+1,.5)}break;}}
 async function toggleVoice(){
  if(!room||ws?.readyState!==WebSocket.OPEN){toast('المحادثة القريبة تتطلب غرفة متصلة');return}
  if(!voiceEnabled){try{localStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});voiceEnabled=true;$('voiceToggle').textContent='إيقاف المحادثة الصوتية';$('voiceStatus').textContent='الميكروفون نشط — يتم إنشاء اتصالات قريبة مع أعضاء الغرفة.';await startPeerConnections()}catch(e){toast('تعذر تشغيل الميكروفون: '+e.message)}}
@@ -402,6 +429,7 @@ function nearestCollectibleV2(){
 }
 function doInteractV2(){
   if(!gameActive)return;
+  if(selectedTool==='pistol'){shoot();return;}
   const item=nearestCollectible();
   if(item){
     if(localMode){item.visible=false;objectiveItems++;addXP(20,'جمع رمز تطهير');sound('pickup');updateObjective()}
