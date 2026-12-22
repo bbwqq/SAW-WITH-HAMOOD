@@ -17,7 +17,7 @@ function detachFromRoom(client){
  if(!room){client.roomCode=null;return}
  room.players.delete(client.id);
  for(const p of room.players.values())send(p.ws,{type:'playerLeft',playerId:client.id});
- if(room.hostId===client.id){const next=room.players.values().next().value;room.hostId=next?.id||null;if(next)next.host=true}
+ if(room.hostId===client.id){const next=room.players.values().next().value;room.hostId=next?.id||null;for(const p of room.players.values())p.host=p.id===room.hostId}
  client.roomCode=null;
  if(room.players.size===0)rooms.delete(room.code);else publishRoom(room);
 }
@@ -37,7 +37,7 @@ function updateProfile(client,profile={}){
 function enterRoom(ws,room,client){
  if(room.players.size>=MAX_PLAYERS)return fail(ws,'الغرفة ممتلئة (4/4)');
  if(room.players.has(client.id))return;
- room.players.set(client.id,{...client,ready:false,host:false,position:{x:0,z:5.2,yaw:0},down:false});
+ room.players.set(client.id,{...client,ready:false,host:room.hostId===client.id,position:{x:0,z:5.2,yaw:0},down:false});
  client.roomCode=room.code;
  const joined={type:'joined',playerId:client.id,isHost:room.hostId===client.id,room:snapshot(room,client.id)};
  send(ws,joined);publishRoom(room);
