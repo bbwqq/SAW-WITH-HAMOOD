@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#08090b">
-  <meta name="game-build" content="03.3-final-polish">
+  <meta name="game-build" content="04.0-prep-lobby-wardrobe">
   <meta name="description" content="SAW WITH HAMOOD — لعبة رعب وألغاز من تصميم محمد الشهراني">
   <title>SAW WITH HAMOOD</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -170,7 +170,7 @@
     .test-current span{font-size:8px;color:#ae9b81}.test-current b{font-size:14px;color:#f0e4d2;margin-top:3px}.test-current small{font:10px Arial;color:#ba373d;margin-top:3px;direction:ltr}.test-current small i{font-style:normal;margin-left:10px;color:#b39b7d}
     .start-test-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:linear-gradient(110deg,#a5252c,#581319);border:1px solid #d04c50;color:#fff;box-shadow:inset 0 1px #ffffff28,0 0 25px #9c202838}
     .start-test-btn span{font-size:11px}.start-test-btn b{font-size:16px}.start-test-btn small{font:8px Arial;letter-spacing:2px;opacity:.8}
-    .prep-quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+    .prep-quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
     .quick-action{background:#0b0c0dde;border:1px solid #6d5945;color:#cdb99d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
     .quick-action>span{font-size:19px}.quick-action small{font-size:8px;color:#a99a85}
     .prep-lobby .signature{display:none!important}
@@ -325,6 +325,7 @@
       <button id="play" class="start-test-btn"><span>▶</span><b>بدء الاختبار</b><small>START TEST 01</small></button>
       <div class="prep-quick-actions">
         <button id="settings" class="quick-action"><span>⚙</span><small>الإعدادات</small></button>
+        <button id="achievementsQuick" class="quick-action"><span>♜</span><small>الإنجازات</small></button>
         <button id="store" class="quick-action"><span>▣</span><small>المتجر</small></button>
         <button id="prepCredits" class="quick-action"><span>ⓘ</span><small>المعلومات</small></button>
       </div>
@@ -347,5 +348,5 @@
   <div id="modalRoot" class="screen center" style="z-index:20;background:#000b"></div><div class="signature">Mohammed Al‑Shahrani | @nqf</div>
   
   <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js"}}</script>
-  <script type="module" src="./src/game.js?v=20261222-7"></script>
+  <script type="module" src="./src/game.js?v=20261222-8"></script>
 </body></html>
