@@ -78,9 +78,9 @@ The branch includes:
 - `node --input-type=module --check < src/blacknight.js` for the browser module syntax.
 - `node --check server/index.js` for the WebSocket server.
 - `server/smoke.test.js` to exercise room creation/joining, privacy, readiness, movement relay, host ghost-state broadcast, collection de-duplication, and door synchronization.
-- `scripts/blacknight-browser-smoke.cjs` to smoke-test splash-to-lobby navigation, profile/character/stage selection, and desktop/mobile game startup in Chromium.
+- `scripts/blacknight-browser-smoke.cjs` to smoke-test splash-to-lobby navigation, profile/character/stage selection, and desktop/mobile startup in Chromium plus the WebKit engine (Safari-family coverage).
 
-A successful static check does not replace testing on real iOS Safari and Android Chrome devices, different network types, and multiple physical players. Voice chat in particular needs device-to-device testing and TURN fallback before production.
+A successful WebKit/Chromium smoke test does not replace testing on real iOS Safari and Android Chrome devices, different network types, and multiple physical players. Voice chat in particular needs device-to-device testing and TURN fallback before production.
 
 ## Design references
 
