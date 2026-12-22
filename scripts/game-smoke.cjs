@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const BUILD = '06.5-showroom-framing';
+const BUILD = '06.6-character-fast-load';
 const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
 
 function secondsFromClock(value) {
@@ -123,6 +123,7 @@ function verifyKeyAndCameraSource() {
     const lobbyCharacterZ=Number(await page.locator('body').getAttribute('data-lobby-character-z'));
     assert(Math.abs(lobbyCharacterZ-.55)<=.01,label+' lobby character is not in front of showroom set: '+lobbyCharacterZ);
     assert.equal(await page.locator('body').getAttribute('data-lobby-character-idle'),'ready',label+' lobby idle animation clip did not load');
+    await page.waitForFunction(() => document.body.dataset.lobbyCharacterIdle === 'ready' && document.body.dataset.lobbyCharacterWalk === 'ready', null, {timeout:45000});
     assert.equal(await page.locator('body').getAttribute('data-lobby-character-walk'),'ready',label+' lobby walk animation clip did not load');
 
     assert.equal(await page.locator('.prep-profile').count(), 1, label + ' profile column missing');
@@ -215,6 +216,7 @@ function verifyKeyAndCameraSource() {
     const gameFeetY=Number(await page.locator('body').getAttribute('data-game-character-feet-y'));
     assert(Math.abs(gameFeetY)<=.02,label+' in-stage character feet are not on the floor: '+gameFeetY);
     assert.equal(await page.locator('body').getAttribute('data-game-character-idle'),'ready',label+' in-stage idle animation clip did not load');
+    await page.waitForFunction(() => document.body.dataset.gameCharacterIdle === 'ready' && document.body.dataset.gameCharacterWalk === 'ready', null, {timeout:45000});
     assert.equal(await page.locator('body').getAttribute('data-game-character-walk'),'ready',label+' in-stage walk animation clip did not load');
 
     await page.screenshot({ path: output + '/' + label + '-stage-launch.png' });
