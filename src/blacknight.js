@@ -34,7 +34,7 @@ let audioCtx=null,masterGain=null,ambientOsc=[],voiceEnabled=false,localStream=n
 let peers=new Map(),audioEls=new Map(),netTimer=0,lastMoveSend=0;
 let gameActive=false,spectating=false,gameClock=0,sanity=100,stamina=100,flashlightOn=true,selectedTool='flashlight',ammo=4,objectiveItems=0,doorOpened=false,ghostActive=false;
 let renderer,scene,camera,clock,worldGroup,previewRoot,playerRoot,flashlightMesh,flashSpot,ghostRoot,enemyRoot,doorRoot;
-let lights=[],dust=[],walkPhase=0,lastStep=0,lastKnock=0,lastScare=0,lastFrame=0,fxShake=0,rainGroup=null;
+let lights=[],dust=[],walkPhase=0,lastStep=0,lastKnock=0,lastScare=0,lastFrame=0,fxShake=0,rainGroup=null,ghostNetTarget=null,ghostSendAt=0,worldColliders=[];
 let yaw=0,pitch=0,keys=new Set(),move={x:0,z:0},joyPointer=null,lookPointer=null,lastPointer=null,joystickAxis={x:0,y:0};
 let pointerLocked=false,interactable=null,viewWeapon=null,remoteRoots=new Map(),worldCollectibles=[],localCollected=new Set();
 const isMobile=()=>!!(navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)||('ontouchstart'in window&&navigator.maxTouchPoints>1));
@@ -63,7 +63,7 @@ function connectServer(){
  setNetStatus('CONNECTING…');
  ws.addEventListener('open',()=>{setNetStatus('SERVER CONNECTED',true);send({type:'hello',profile:publicProfile()});if(new URLSearchParams(location.search).has('room'))send({type:'joinRoom',code:new URLSearchParams(location.search).get('room'),profile:publicProfile()})});
  ws.addEventListener('message',e=>{let m;try{m=JSON.parse(e.data)}catch{return}handleServerMessage(m)});
- ws.addEventListener('close',()=>{setNetStatus('SERVER OFFLINE');if(!localMode){room=null;selfId=null;renderParty();}});
+ ws.addEventListener('close',()=>{setNetStatus('SERVER OFFLINE · SOLO AVAILABLE');if(!localMode){room=null;selfId=null;renderParty();}});
  ws.addEventListener('error',()=>{setNetStatus('CONNECTION ERROR');toast('تعذر الوصول إلى الخادم. راجع عنوان الخادم.')});
 }
 function handleServerMessage(m){
@@ -113,9 +113,10 @@ $('readyToggle').onclick=()=>{ready=!ready;send({type:'ready',ready});$('readyTo
 $('startMission').onclick=()=>{if(room){if(!isHost){toast('المضيف هو من يبدأ المهمة');return}send({type:'startGame',settings:{stage:selectedStage,difficulty}})}else startGame(false)};
 $('localPreview').onclick=()=>{room=null;localMode=true;renderParty();startGame(false)};
 $('saveServer').onclick=()=>{serverUrl=$('serverUrl').value.trim();storage.set('tbn_server_url',serverUrl);dialog('networkDialog',false);connectServer()};
-$('settingsOpen').onclick=()=>dialog('settingsDialog');$('helpOpen').onclick=()=>dialog('helpDialog');
+$('settingsOpen').onclick=()=>dialog('settingsDialog');$('helpOpen').onclick=()=>dialog('helpDialog');$('loadoutOpen').onclick=()=>{updateLoadoutPanel();dialog('loadoutDialog')};
 $('progressInfo').onclick=()=>{const b=profile.badges||[];$('progressSummary').textContent='المستوى '+levelFor(profile.xp||0)+' · '+(profile.xp||0)+' XP إجمالي.';$('badgeList').innerHTML=(b.length?b:['أول خطوة','عين الصياد','روح الفريق','ناجي الليلة']).map(x=>'<div class="room-item"><b>'+escapeHtml(x)+'</b><span>'+(b.includes(x)?'مكتسبة':'مقفلة')+'</span></div>').join('');dialog('progressDialog')};
 $('voiceToggle').onclick=toggleVoice;
+document.querySelectorAll('.loadout-equip').forEach(b=>b.onclick=()=>{chooseTool(b.dataset.tool);dialog('loadoutDialog',false)});
 $('enterLobby').onclick=()=>showScreen('lobby');$('skipIntro').onclick=()=>showScreen('lobby');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog(b.dataset.close,false));
 $('returnLobby').onclick=()=>{gameActive=false;showScreen('lobby');$('gameUI').classList.remove('active');cleanupVoice()};
@@ -125,9 +126,13 @@ document.querySelectorAll('.tool-button').forEach(b=>b.onclick=()=>{selectedTool
 $('interactBtn').onclick=doInteract;$('mobileInteract').onclick=doInteract;
 if(serverUrl){$('serverUrl').value=serverUrl;connectServer()}
 const queryRoom=new URLSearchParams(location.search).get('room');if(queryRoom)$('roomCode').value=queryRoom.slice(0,6).toUpperCase();
-updateProfile();renderParty();selectStage(1);selectDifficulty('medium');$('characterName').textContent=OPERATIVES[selectedCharacter].name;$('characterRole').textContent=OPERATIVES[selectedCharacter].role;setTimeout(()=>selectCharacter(selectedCharacter),0);
+updateProfile();renderParty();if(!serverUrl)setNetStatus('SOLO SESSION · ONLINE NOT CONNECTED');selectStage(1);selectDifficulty('medium');updateLoadoutPanel();$('characterName').textContent=OPERATIVES[selectedCharacter].name;$('characterRole').textContent=OPERATIVES[selectedCharacter].role;setTimeout(()=>selectCharacter(selectedCharacter),0);
 let loadPct=0;const loadTimer=setInterval(()=>{loadPct=Math.min(100,loadPct+10+Math.random()*18);$('loadProgress').style.width=loadPct+'%';$('loadPercent').textContent=Math.round(loadPct)+'%';if(loadPct>=100){clearInterval(loadTimer);setTimeout(()=>showScreen('intro'),200)}},90);
 
+function updateLoadoutPanel(){$('loadoutAmmo').textContent=String(ammo).padStart(2,'0')+' / 04';document.querySelectorAll('.loadout-equip').forEach(b=>b.classList.toggle('active',b.dataset.tool===selectedTool));}
+function addWorldCollider(x,z,halfW,halfD,id='prop'){worldColliders.push({x,z,halfW,halfD,id})}
+function isPositionBlocked(x,z,radius=.28){if(x < -5.45+radius || x > 5.45-radius || z < -11.2+radius || z > 11.5-radius)return true;for(const c of worldColliders){if(c.id==='main-door'&&doorOpened)continue;const px=clamp(x,c.x-c.halfW,c.x+c.halfW),pz=clamp(z,c.z-c.halfD,c.z+c.halfD);if((x-px)*(x-px)+(z-pz)*(z-pz)<radius*radius)return true;}return false;}
+function moveWithCollision(dx,dz){const ox=camera.position.x,oz=camera.position.z,nx=clamp(ox+dx,-5.45,5.45),nz=clamp(oz+dz,-11.2,11.5);if(!isPositionBlocked(nx,oz))camera.position.x=nx;if(!isPositionBlocked(camera.position.x,nz))camera.position.z=nz;}
 function makeMat(color,roughness=.8,metalness=0){return new THREE.MeshStandardMaterial({color,roughness,metalness})}
 function addBox(parent,x,y,z,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);parent.add(m);return m}
 function addLimb(parent,a,b,r1,r2,mat){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A),g=new THREE.CylinderGeometry(r2,r1,v.length(),9);const m=new THREE.Mesh(g,mat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());parent.add(m);return m}
@@ -271,7 +276,7 @@ function buildPlayer(){
  vm.userData={flash:body,lens,hand,pistol,coat:sleeve};flashlightMesh=body;flashSpot=new THREE.SpotLight(0xffe3b0,7,22,Math.PI/8,.4,1.25);flashSpot.position.set(.34,-.35,-.91);flashSpot.target.position.set(.34,-.35,-5);camera.add(flashSpot);camera.add(flashSpot.target);
  playerRoot.visible=false;camera.position.set(0,1.66,5);camera.rotation.set(0,0,0);
 }
-function setFlashlight(){flashSpot&&(flashSpot.visible=flashlightOn);if(viewWeapon)viewWeapon.userData.lens.material.color.set(flashlightOn?0xffefc9:0x2b2b2b);$('flashlightBtn').style.opacity=flashlightOn?'1':'.5';}
+function setFlashlight(){if(flashSpot){flashSpot.visible=flashlightOn;flashSpot.color.set(selectedTool==='uv'?0x9c82ff:0xffe3b0);flashSpot.intensity=selectedTool==='uv'?4.2:7;}if(viewWeapon)viewWeapon.userData.lens.material.color.set(flashlightOn?(selectedTool==='uv'?0x9c82ff:0xffefc9):0x2b2b2b);$('flashlightBtn').style.opacity=flashlightOn?'1':'.5';}
 function resetStage(){
  if(scene.fog)scene.fog.density=.035;buildEnvironment(selectedStage,true);if(playerRoot)scene.remove(playerRoot);buildPlayer();
  camera.position.set(0,1.62,5.2);yaw=0;pitch=0;sanity=100;stamina=100;objectiveItems=0;doorOpened=false;scareDone=false;gameClock=CHAPTERS[selectedStage-1].time;flashlightOn=true;setFlashlight();
@@ -305,7 +310,7 @@ function tickGame(dt,t){
  const fast=keys.has('shift')&&stamina>4;const speed=(fast?3.65:2.4);
  if(!spectating){let ax=move.x,az=move.z;if(keys.has('w')||keys.has('arrowup'))az-=1;if(keys.has('s')||keys.has('arrowdown'))az+=1;if(keys.has('a')||keys.has('arrowleft'))ax-=1;if(keys.has('d')||keys.has('arrowright'))ax+=1;
   const len=Math.hypot(ax,az)||1;ax/=len;az/=len;
-  if(Math.hypot(ax,az)>.01){const dx=(Math.cos(yaw)*ax+Math.sin(yaw)*az)*speed*dt,dz=(-Math.sin(yaw)*ax+Math.cos(yaw)*az)*speed*dt;camera.position.x=clamp(camera.position.x+dx,-5.45,5.45);camera.position.z=clamp(camera.position.z+dz,-11.2,11.5);walkPhase+=dt*9;if(t-lastStep>.42*(fast?.78:1)){sound('step');lastStep=t}camera.position.y=1.65+Math.sin(walkPhase*2)*.025;}
+  if(Math.hypot(ax,az)>.01){const dx=(Math.cos(yaw)*ax+Math.sin(yaw)*az)*speed*dt,dz=(-Math.sin(yaw)*ax+Math.cos(yaw)*az)*speed*dt;moveWithCollision(dx,dz);walkPhase+=dt*9;if(t-lastStep>.42*(fast?.78:1)){sound('step');lastStep=t}camera.position.y=1.65+Math.sin(walkPhase*2)*.025;}
   stamina=clamp(stamina+(fast&&moving?-26:18)*dt,0,100);
  }
  // Low sanity increases heartbeat and vignette pressure as entity approaches.
@@ -383,7 +388,7 @@ document.addEventListener('mousedown',e=>{if(gameActive&&pointerLocked&&e.button
  $('joyBase').addEventListener('pointerup',e=>{if(e.pointerId===joyPointer){joyPointer=null;move={x:0,z:0};$('joyKnob').style.transform='translate(-50%,-50%)'}});
 }
 function moveJoy(e){const r=$('joyBase').getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),d=Math.hypot(dx,dy),scale=Math.min(1,d/(r.width*.36));joystickAxis={x:dx/(d||1)*scale,y:dy/(d||1)*scale};move={x:joystickAxis.x,z:joystickAxis.y};$('joyKnob').style.transform='translate(calc(-50% + '+joystickAxis.x*27+'px),calc(-50% + '+joystickAxis.y*27+'px))'}
-function chooseTool(name){selectedTool=name;document.querySelectorAll('.tool-button').forEach(b=>b.classList.toggle('active',b.dataset.tool===name));if(viewWeapon)viewWeapon.userData.pistol.visible=name==='pistol';toast('الأداة المحددة: '+name)}
+function chooseTool(name){selectedTool=name;document.querySelectorAll('.tool-button').forEach(b=>b.classList.toggle('active',b.dataset.tool===name));if(viewWeapon){viewWeapon.userData.pistol.visible=name==='pistol';if(viewWeapon.userData.lens)viewWeapon.userData.lens.material.color.set(name==='uv'&&flashlightOn?0x9c82ff:(flashlightOn?0xffefc9:0x2b2b2b));}if(flashSpot){flashSpot.color.set(name==='uv'?0x9c82ff:0xffe3b0);flashSpot.intensity=name==='uv'?4.2:7;flashSpot.visible=flashlightOn;}updateLoadoutPanel();toast('الأداة المحددة: '+({flashlight:'الكشاف',uv:'مصباح UV',purifier:'أداة التطهير',salt:'الملح',pistol:'المسدس'}[name]||name))}
 
 function shoot(){
  if(!gameActive)return;
