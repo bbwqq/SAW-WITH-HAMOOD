@@ -35,7 +35,7 @@ const fs = require('node:fs');
         });
         assert(response && response.ok(), 'Published site did not return HTTP 200');
         const build = await page.locator('meta[name="game-build"]').getAttribute('content').catch(() => null);
-        if (build === '03.2-lighting-balance') break;
+        if (build === '03.3-final-polish') break;
         await page.waitForTimeout(2500);
       }
     } else {
@@ -55,7 +55,7 @@ const fs = require('node:fs');
     assert.equal(loaderError, '', label + ' loader reported: ' + loaderError);
     if (live) {
       const build = await page.locator('meta[name="game-build"]').getAttribute('content');
-      assert.equal(build, '03.2-lighting-balance', 'Published site is not serving the new cinematic build');
+      assert.equal(build, '03.3-final-polish', 'Published site is not serving the new cinematic build');
     }
 
     const canvas = page.locator('#view');
@@ -103,7 +103,7 @@ const fs = require('node:fs');
     await page.screenshot({ path: output + '/' + label + '-gameplay.png' });
     assert.deepEqual(errors, [], label + ' uncaught browser errors: ' + errors.join(' | '));
 
-    return { httpStatus: response.status(), build: live ? '03.2-lighting-balance' : 'local', canvas: canvasState,
+    return { httpStatus: response.status(), build: live ? '03.3-final-polish' : 'local', canvas: canvasState,
       quality: graphicsQuality, stages: stageCount, unlockedStages: unlockedCount, timer, uncaughtErrors: errors.length };
   }
 
