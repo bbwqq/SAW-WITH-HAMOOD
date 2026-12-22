@@ -253,13 +253,8 @@ function buildEnvironment(chapter,inGame){
  if(chapter===3){let table=addBox(worldGroup,0,.55,-3,.9,1.1,.7,wood);let candle=new THREE.PointLight(0xf6b76c,1.2,3);candle.position.set(0,1.25,-3);worldGroup.add(candle)}
  if(chapter===6){const ritual= new THREE.Mesh(new THREE.TorusGeometry(1.2,.035,10,60),new THREE.MeshStandardMaterial({color:0xb72b33,emissive:0x63121b,emissiveIntensity:1.3}));ritual.rotation.x=Math.PI/2;ritual.position.set(0,.035,-8);worldGroup.add(ritual)}
 }
-function makeGhost(){
- const g=new THREE.Group(),ghostMat=new THREE.MeshStandardMaterial({color:0xc9d3d0,transparent:true,opacity:.6,emissive:0x607781,emissiveIntensity:.25,roughness:.95});
- const body=new THREE.Mesh(new THREE.ConeGeometry(.5,1.7,16,1,true),ghostMat);body.position.y=.82;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.23,18,14),ghostMat);head.position.y=1.82;g.add(head);
- for(const x of [-.09,.09]){let eye=new THREE.Mesh(new THREE.SphereGeometry(.035,8,8),new THREE.MeshBasicMaterial({color:0xd3efff}));eye.position.set(x,1.85,-.205);g.add(eye)}
- const arm=addLimb(g,[.4,1.4,0],[.8,1.7,0],.075,.06,ghostMat);g.userData.arm=arm;return g;
-}
+function makeGhost(){return makeGhostV2()}
+
 function buildPlayer(){
  if(playerRoot)scene.remove(playerRoot);playerRoot=new THREE.Group();scene.add(playerRoot);
  // Visible only in third person; first-person view model is separate.
@@ -583,11 +578,32 @@ function buildEnvironmentV2(chapter,inGame){
   ghostRoot=makeGhost();ghostRoot.position.set(0,1,-8.6);ghostRoot.visible=inGame;worldGroup.add(ghostRoot);
 }
 function makeGhostV2(){
- const g=new THREE.Group(),gm=new THREE.MeshStandardMaterial({color:0xc9d3d0,transparent:true,opacity:.48,emissive:0x607781,emissiveIntensity:.3,roughness:1});
- const body=new THREE.Mesh(new THREE.ConeGeometry(.45,1.6,16,1,true),gm);body.position.y=.8;g.add(body);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.22,16,12),gm);head.position.y=1.72;g.add(head);
- for(const x of [-.08,.08]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,8,8),new THREE.MeshBasicMaterial({color:0xd9f3ff}));eye.position.set(x,1.75,-.2);g.add(eye)}
- const arm=addLimb(g,[.35,1.35,0],[.7,1.6,0],.07,.055,gm);g.userData.arm=arm;return g;
+ const g=new THREE.Group();
+ const veil=new THREE.MeshPhysicalMaterial({color:0x9ba7a5,roughness:.88,metalness:.04,transparent:true,opacity:.72,side:THREE.DoubleSide,emissive:0x1d3038,emissiveIntensity:.32});
+ const skin=new THREE.MeshPhysicalMaterial({color:0x78817f,roughness:.9,transparent:true,opacity:.82,side:THREE.DoubleSide});
+ const bone=new THREE.MeshStandardMaterial({color:0x4b5555,roughness:.95,emissive:0x101d20,emissiveIntensity:.2});
+ const dark=new THREE.MeshStandardMaterial({color:0x090d10,roughness:1});
+ const eyeMat=new THREE.MeshBasicMaterial({color:0xcff7ff});
+ const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.19,.55,7,14),skin);torso.position.y=1.12;g.add(torso);
+ const robePoints=[new THREE.Vector2(.12,.12),new THREE.Vector2(.16,.28),new THREE.Vector2(.22,.52),new THREE.Vector2(.29,.82),new THREE.Vector2(.26,1.08),new THREE.Vector2(.19,1.38),new THREE.Vector2(.14,1.58),new THREE.Vector2(.11,1.65)];
+ const robe=new THREE.Mesh(new THREE.LatheGeometry(robePoints,36),veil);robe.position.y=.05;robe.scale.set(1.12,1,1);g.add(robe);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.205,24,18),skin);head.scale.set(.82,1.24,.9);head.position.set(0,1.78,-.015);g.add(head);
+ const eyeL=new THREE.Mesh(new THREE.SphereGeometry(.047,12,10),dark),eyeR=eyeL.clone();eyeL.position.set(-.075,1.81,-.185);eyeR.position.set(.075,1.81,-.185);g.add(eyeL,eyeR);
+ const glowL=new THREE.Mesh(new THREE.SphereGeometry(.018,10,8),eyeMat),glowR=glowL.clone();glowL.position.set(-.075,1.81,-.221);glowR.position.set(.075,1.81,-.221);g.add(glowL,glowR);
+ const mouth=new THREE.Mesh(new THREE.SphereGeometry(.055,12,8),dark);mouth.scale.set(.65,1.35,.28);mouth.position.set(0,1.65,-.185);g.add(mouth);
+ for(let i=0;i<5;i++){const rib=new THREE.Mesh(new THREE.TorusGeometry(.19-i*.012,.018,7,28,Math.PI),bone);rib.rotation.x=Math.PI/2;rib.position.set(0,1.38-i*.13,-.015);g.add(rib)}
+ for(let i=0;i<5;i++){const vertebra=new THREE.Mesh(new THREE.SphereGeometry(.034,8,8),bone);vertebra.position.set(0,1.42-i*.13,.17);g.add(vertebra)}
+ const upperL=addLimb(g,[-.22,1.43,0],[-.43,1.12,-.02],.095,.075,skin);
+ const lowerL=addLimb(g,[-.43,1.12,-.02],[-.53,.76,-.12],.075,.052,veil);
+ const upperR=addLimb(g,[.22,1.43,0],[.43,1.13,-.02],.095,.075,skin);
+ const lowerR=addLimb(g,[.43,1.13,-.02],[.68,1.34,-.16],.075,.05,veil);
+ for(const [x,y,z] of [[-.43,1.12,-.02],[.43,1.13,-.02]]){const joint=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),bone);joint.position.set(x,y,z);g.add(joint)}
+ const palmL=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);palmL.position.set(-.53,.73,-.14);g.add(palmL);
+ const palmR=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),skin);palmR.position.set(.7,1.34,-.18);g.add(palmR);
+ for(let k=0;k<4;k++){addLimb(g,[-.56+k*.025,.72,-.17],[-.61+k*.065,.53-(k%2)*.03,-.2],.025,.012,veil);addLimb(g,[.72,1.34,-.2],[.83+k*.025,1.18-(k%2)*.035,-.24],.025,.012,veil)}
+ const legL=addLimb(g,[-.11,.52,0],[-.17,.12,-.04],.085,.05,veil),legR=addLimb(g,[.11,.52,0],[.18,.14,-.02],.085,.05,veil);
+ for(let i=0;i<3;i++)addLimb(g,[-.18+i*.17,.55,-.02],[-.28+i*.2,.04,-.1],.025,.008,veil);
+ g.userData={upperL,lowerL,upperR,lowerR,legL,legR};return g;
 }
 function buildPlayerV2(){
  if(playerRoot)scene.remove(playerRoot);playerRoot=new THREE.Group();scene.add(playerRoot);playerRoot.userData.avatar=makeOperative(playerRoot,selectedCharacter,1);playerRoot.visible=false;
