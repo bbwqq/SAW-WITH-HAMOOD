@@ -97,9 +97,16 @@ function handle(ws,msg){
    const room=rooms.get(client.roomCode);if(!room||room.hostId!==client.id)return fail(ws,'المضيف وحده يبدأ المهمة');
    if(room.players.size<1)return fail(ws,'لا يوجد لاعبون');
    if([...room.players.values()].some(p=>!p.ready))return fail(ws,'يجب أن يضغط جميع اللاعبين على جاهز أولاً');
-   room.started=true;room.itemsCollected.clear();room.doorOpened=false;
+   room.started=true;room.itemsCollected.clear();room.doorOpened=false;room.ghostPosition={x:0,y:1,z:-8.6,yaw:0};
    roomBroadcast(room,{type:'missionStarted',settings:room.settings,room:snapshot(room,client.id)});
    roomBroadcast(room,{type:'worldState',state:{itemsCollected:0,doorOpened:false}});break;
+  }
+  case 'ghostState':{
+   const room=rooms.get(client.roomCode);if(!room||room.hostId!==client.id||!room.started)return;
+   const pos=msg.position||{};const x=Number(pos.x),y=Number(pos.y),z=Number(pos.z),yaw=Number(pos.yaw);
+   if(![x,y,z,yaw].every(Number.isFinite))return;
+   room.ghostPosition={x:Math.max(-5.5,Math.min(5.5,x)),y:Math.max(.5,Math.min(2.5,y)),z:Math.max(-12,Math.min(12,z)),yaw:Math.max(-12.57,Math.min(12.57,yaw))};
+   roomBroadcast(room,{type:'ghostState',position:room.ghostPosition});break;
   }
   case 'move':{
    const room=rooms.get(client.roomCode),p=room?.players.get(client.id);if(!p||!room.started)return;
