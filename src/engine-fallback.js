@@ -805,7 +805,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     createRoom(stage);if(lobbyAvatar)lobbyAvatar.visible=false;buildGameAvatar();$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');updateHUD();
     $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel"><div class="eyebrow">STAGE ${stage} BRIEFING</div><h2>${STAGES[stage].name}</h2><p>${STAGES[stage].brief}</p><p class="hint">سيبدأ المؤقت بعد التسجيل والعد التنازلي.</p><div class="modal-actions"><button id="briefStart" class="btn primary">استمع وابدأ الاختبار</button><button id="briefBack" class="btn secondary">العودة للقائمة</button></div></div>`;
     $('gameUI').classList.add('active');
-    $('briefStart').onclick=async()=>{initAudio();$('briefStart').disabled=true;$('briefStart').textContent='جارٍ تشغيل التسجيل…';await speak(STAGES[stage].intro);$('modalRoot').classList.remove('active');startCountdown();};
+    $('briefStart').onclick=()=>{initAudio();$('modalRoot').classList.remove('active');startCountdown();};
     $('briefBack').onclick=()=>{cancelTimers();$('modalRoot').classList.remove('active');$('gameUI').classList.remove('active');showScreen('stageSelect');};
     state.progress.codeOne=state.progress.codeOne||'';state.progress.codeThree=state.progress.codeThree||'';
   }
@@ -844,7 +844,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   // Screen navigation, preparation room and settings.
   $('skipIntro').onclick=()=>{localStorage.setItem('saw_intro_seen_v2','1');showScreen('lobby');updateLoadoutUI();};
   $('enterLobby').onclick=()=>{localStorage.setItem('saw_intro_seen_v2','1');showScreen('lobby');updateLoadoutUI();};
-  $('play').onclick=()=>stageBrief(state.selectedStage);
+  $('play').onclick=()=>{stageBrief(state.selectedStage);$('briefStart')?.click();};
   $('selectTest').onclick=()=>{fillStageCards();showScreen('stageSelect');};
   $('stageBack').onclick=()=>showScreen('lobby');
   $('settings').onclick=()=>{updateSettingsUI();showScreen('settingsPanel');};
