@@ -69,7 +69,7 @@ function handle(ws,msg){
    break;
   }
   case 'joinRoom':{
-   if(client.roomCode)leave(ws);
+   if(client.roomCode)detachFromRoom(client);
    const code=String(msg.code||'').trim().toUpperCase(),room=rooms.get(code);
    if(!room)return fail(ws,'لم يتم العثور على الغرفة');
    if(room.started)return fail(ws,'المهمة بدأت بالفعل');
@@ -96,6 +96,7 @@ function handle(ws,msg){
   case 'startGame':{
    const room=rooms.get(client.roomCode);if(!room||room.hostId!==client.id)return fail(ws,'المضيف وحده يبدأ المهمة');
    if(room.players.size<1)return fail(ws,'لا يوجد لاعبون');
+   if([...room.players.values()].some(p=>!p.ready))return fail(ws,'يجب أن يضغط جميع اللاعبين على جاهز أولاً');
    room.started=true;room.itemsCollected.clear();room.doorOpened=false;
    roomBroadcast(room,{type:'missionStarted',settings:room.settings,room:snapshot(room,client.id)});
    roomBroadcast(room,{type:'worldState',state:{itemsCollected:0,doorOpened:false}});break;
