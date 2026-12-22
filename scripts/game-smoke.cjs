@@ -25,7 +25,7 @@ function verifyKeyAndCameraSource() {
   assert(source.includes('renderer?.setPixelRatio(ratio)'), 'Graphics pixel ratio is not applied');
   assert(source.includes('function pullLever(number,handle)'), 'Stage 2 lever puzzle is missing');
   assert(source.includes('const expected=[3,1,2][state.stageData.levers.length]'), 'Stage 2 difficulty sequence is missing');
-  assert(source.includes("1:{name:'الزنزانة المغلقة',time:78"), 'Stage 1 timer difficulty is missing');
+  assert(source.includes("1:{name:'الزنزانة المغلقة',time:90"), 'Stage 1 timer difficulty is missing');
   return {humanoidRig:true,thirdPersonCamera:true,antiquePbrKey:true,keyDebounce:true,stageDifficulty:true};
 }
 
@@ -209,7 +209,7 @@ function verifyKeyAndCameraSource() {
     const afterMove=await page.locator('body').getAttribute('data-player-position');
     assert(beforeMove!==afterMove,label + ' third-person character did not move with the joystick');
     const timer=secondsFromClock(await page.locator('#timer').textContent());
-    assert(Number.isFinite(timer)&&timer>=65&&timer<=78,label + ' stage timer did not run: '+timer);
+    assert(Number.isFinite(timer)&&timer>=75&&timer<=90,label + ' stage timer did not run: '+timer);
     await page.screenshot({ path: output + '/' + label + '-third-person-gameplay.png' });
     assert.deepEqual(errors,[],label + ' uncaught browser errors: '+errors.join(' | '));
 
