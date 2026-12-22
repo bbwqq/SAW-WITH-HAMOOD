@@ -16,7 +16,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   };
   const STAGES = {
     1:{name:'الزنزانة المغلقة',time:90,brief:'الباب محكم الإغلاق. فتّش الزنزانة، التقط المفتاح المعدني، وافحص العلامات الثلاث قبل محاولة فك القفل.',objective:'ابحث عن المفتاح، واقرأ العلامات الثلاث، ثم افتح القفل.',intro:'لا تلمس لوحة القفل قبل فحص العلامات. هناك ثلاث إشارات متناثرة في الزنزانة، والمفتاح ليس بعيداً.'},
-    2:{name:'غرفة التروس',time:120,brief:'الرهينة داخل القفص. أوقف الآلة بسحب الرافعات حسب الترتيب 2 ثم 1 ثم 3، ثم افتح القفص.',objective:'اسحب الرافعات بالترتيب 2 ← 1 ← 3 ثم افتح القفص.',intro:'اسمع صوت التروس. لا تسحب الرافعات عشوائياً؛ الترتيب الصحيح 2 ثم 1 ثم 3.'},
+    2:{name:'غرفة التروس',time:120,brief:'الرهينة داخل القفص. أوقف الآلة بسحب الرافعات حسب الترتيب 3 ثم 1 ثم 2. أي خطأ يعيد الآلية إلى البداية.',objective:'راقب التروس واسحب الرافعات بالترتيب 3 ← 1 ← 2، ثم افتح القفص.',intro:'الغرفة أخطر مما تبدو. راقب اتجاه أسنان التروس واستنتج الرافعة الأولى؛ أي ترتيب خاطئ سيعيد الآلية.'},
     3:{name:'ممر الفخاخ',time:150,brief:'اجمع ثلاث بطاريات موزعة في الممر، ثم شغّل لوحة الكهرباء وافتح البوابة لإنقاذ الرهينة.',objective:'اجمع 3 بطاريات ثم شغّل لوحة الكهرباء وافتح البوابة.',intro:'الكشاف هو عينك في الظلام. راقب البطارية واجمع مصادر الطاقة الثلاثة.'},
     4:{name:'الغرفة الرئيسية',time:180,brief:'الاختبار الأخير. أدخل الشيفرة المجمعة من الاختبارات السابقة 417583 في لوحة الباب ثم اهرب.',objective:'أدخل الرمز المجمع 417583 في لوحة الخروج.',intro:'كل ما تعلمته يقود إلى هذه اللحظة. استخدم شيفرة المرحلتين السابقتين.'}
   };
@@ -69,7 +69,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     glasses:{none:'NO GLASSES',tactical:'TACTICAL GOGGLES',clear:'CLEAR GLASSES'},
     outfit:{tactical:'TACTICAL VEST',work:'UTILITY SUIT',inmate:'INMATE UNIFORM'},
     gloves:{black:'BLACK LEATHER',brown:'WORN LEATHER',red:'RED EDITION'},
-    flashlight:{classic:'STANDARD BEAM',red:'RED EMERGENCY',industrial:'HEAVY DUTY'},
+    flashlight:{classic:'STANDARD BEAM',warm:'WARM WHITE',ice:'ICE WHITE',red:'RED NIGHT',blue:'TACTICAL BLUE',yellow:'AMBER BEAM',industrial:'HEAVY DUTY'},
     badge:{none:'NO BADGE',saw:'TEST FACILITY',hazard:'HAZARD MARK'}
   };
   const LOADOUT_COLORS = {
@@ -163,7 +163,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     avatarParts.mask.visible=head!=='bare';
     avatarParts.mask.material.color.setHex(head==='iron'?0x929998:0x2a2927);
     avatarParts.maskEmblem.visible=head==='iron';
-    if(avatarParts.cap)avatarParts.cap.visible=cap==='cap';
+    if(avatarParts.cap)avatarParts.cap.visible=cap==='cap';if(avatarParts.capBrim)avatarParts.capBrim.visible=cap==='cap';
     if(avatarParts.goggles)avatarParts.goggles.visible=glasses!=='none';
     if(avatarParts.goggleLenses)avatarParts.goggleLenses.forEach(m=>m.material.color.setHex(glasses==='clear'?0x8ca8ae:0x252e34));
     avatarParts.badge.visible=badge!=='none';
@@ -528,8 +528,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function updateCamera(t){
     const breathing=moving?Math.sin(t*9)*.018:Math.sin(t*1.45)*.012;
     const distance=state.cameraMode==='thirdPerson'?4.0:0;
-    camera.position.set(player.x+Math.sin(state.yaw)*distance,2.25+breathing-state.pitch*1.15,player.z+Math.cos(state.yaw)*distance);
-    if(state.cameraMode==='thirdPerson')camera.lookAt(player.x,1.22+state.pitch*.65,player.z-.10);else{camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;}
+    camera.position.set(player.x+Math.sin(state.yaw)*distance+Math.cos(state.yaw)*1.25,3.15+breathing-state.pitch*.95,player.z+Math.cos(state.yaw)*distance-Math.sin(state.yaw)*1.25);
+    if(state.cameraMode==='thirdPerson')camera.lookAt(player.x+Math.cos(state.yaw)*.2,1.42+state.pitch*.7,player.z-Math.cos(state.yaw)*2.7);else{camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;}
     viewModel.visible=false;const charge=Math.max(0,Math.min(1,state.battery/100));flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
     if(playerTorchSpot)playerTorchSpot.intensity=state.flashlight?(7+38*charge):0;
     if(playerTorchLens)playerTorchLens.material.emissiveIntensity=state.flashlight?(.25+1.55*charge):0;
@@ -570,7 +570,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   }
   function pullLever(number,handle){
     if(state.stageData.leversDone){toast('الآلة متوقفة بالفعل');return;}
-    const expected=[2,1,3][state.stageData.levers.length];
+    const expected=[3,1,2][state.stageData.levers.length];
     if(number!==expected){state.stageData.levers=[];toast('ترتيب خاطئ! تمت إعادة ضبط الرافعات.');sfx(90,.25,'sawtooth');return;}
     state.stageData.levers.push(number);handle.rotation.z=-.75;sfx(190,.2,'square');toast(`رافعة ${number} صحيحة (${state.stageData.levers.length}/3)`);
     if(state.stageData.levers.length===3){state.stageData.leversDone=true;setObjective('القفص توقف. افتح القفص ثم اخرج.');toast('توقفت الآلة وارتفع القفص!');}
