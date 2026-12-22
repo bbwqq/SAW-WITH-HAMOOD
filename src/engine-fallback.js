@@ -264,8 +264,13 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     if(!gltfLoaderBundlePromise){
       gltfLoaderBundlePromise=Promise.all([
         import('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js'),
-        import('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/utils/SkeletonUtils.js')
-      ]).then(([loader,utils])=>({GLTFLoader:loader.GLTFLoader,cloneSkeleton:utils.clone}));
+        import('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/utils/SkeletonUtils.js'),
+        import('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/libs/meshopt_decoder.module.js')
+      ]).then(([loader,utils,meshopt])=>({
+        GLTFLoader:loader.GLTFLoader,
+        cloneSkeleton:utils.clone,
+        MeshoptDecoder:meshopt.MeshoptDecoder
+      }));
     }
     return gltfLoaderBundlePromise;
   }
@@ -273,8 +278,9 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     const key=EXTERNAL_CHARACTER_URLS[skin]?skin:'prisoner';
     if(!externalCharacterCache.has(key)){
       const promise=(async()=>{
-        const {GLTFLoader}=await getGLTFLoaderBundle();
+        const {GLTFLoader,MeshoptDecoder}=await getGLTFLoaderBundle();
         const loader=new GLTFLoader();
+        loader.setMeshoptDecoder(MeshoptDecoder);
         return loader.loadAsync(EXTERNAL_CHARACTER_URLS[key]);
       })();
       externalCharacterCache.set(key,promise);
@@ -390,6 +396,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     }catch(error){
       if(rig.externalLoadToken!==token)return;
       console.warn('High-detail character unavailable; using procedural fallback:',error);
+      document.body.dataset[kind+'CharacterError']=String(error?.message||error||'unknown').slice(0,240);
       document.body.dataset[kind+'Character']='fallback';
     }
   }
