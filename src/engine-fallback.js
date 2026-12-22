@@ -9,7 +9,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     battery: 100, flashlight: true, paused: false, target: null, toastTimer: 0,
     stageData: {}, codeOne: '', codeThree: '', countdownTimer: null, countdownInterval: null,
     settings: {music:22,sfx:82,voice:85,sensitivity:65,quality:'high'},
-    progress: {unlocked:1,completed:[],codeOne:'',codeThree:''},
+    progress: {unlocked:1,completed:[],codeOne:'',codeThree:'',scrap:null,ownedItems:[]},
     selectedStage: 1,
     loadout: {skin:'prisoner',head:'iron',outfit:'tactical',gloves:'black',flashlight:'classic',badge:'none'}
   };
@@ -25,6 +25,9 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   const selectedStageKey = 'saw_with_hamood_selected_stage_v1';
   try { Object.assign(state.progress, JSON.parse(localStorage.getItem(progressKey) || '{}')); } catch {}
   try { Object.assign(state.settings, JSON.parse(localStorage.getItem(settingsKey) || '{}')); } catch {}
+  if(state.progress.scrap===null||state.progress.scrap===undefined)state.progress.scrap=(state.progress.completed||[]).length*25;
+  if(!Array.isArray(state.progress.ownedItems))state.progress.ownedItems=[];
+
   try { Object.assign(state.loadout, JSON.parse(localStorage.getItem(loadoutKey) || '{}')); } catch {}
   try { state.selectedStage = Math.max(1, Math.min(4, Number(localStorage.getItem(selectedStageKey)) || 1)); } catch { state.selectedStage = 1; }
   if (state.settings.quality !== 'low') state.settings.quality = 'high';
@@ -96,7 +99,21 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     const total=state.progress.completed?.length||0;
     $('playerCompleted') && ($('playerCompleted').textContent=`${total}/4`);
     $('playerUnlocked') && ($('playerUnlocked').textContent=String(state.progress.unlocked||1).padStart(2,'0'));
-    $('playerScrap') && ($('playerScrap').textContent=String(total*25).padStart(2,'0'));
+    $('playerScrap') && ($('playerScrap').textContent=String(state.progress.scrap||0).padStart(2,'0'));
+    const owned=state.progress.ownedItems||[];
+    document.querySelectorAll('.wardrobe-item[data-slot="badge"]').forEach(el=>{
+      const badge=el.dataset.value,price=badge==='saw'?50:badge==='hazard'?100:0;
+      const locked=badge!=='none'&&!owned.includes(badge);
+      el.disabled=locked;el.classList.toggle('locked',locked);
+      const small=el.querySelector('small');
+      if(small)small.textContent=locked?'المتجر · '+price+' قطعة معدنية':(LOADOUT_NAMES.badge[badge]||'BADGE');
+    });
+    document.querySelectorAll('.store-unlock').forEach(el=>{
+      const item=el.dataset.unlock,price=Number(el.dataset.price)||0,unlocked=owned.includes(item);
+      el.disabled=unlocked||(state.progress.scrap||0)<price;
+      el.textContent=unlocked?'تم الفتح':`فتح · ${price} قطعة`;
+      el.classList.toggle('unlocked',unlocked);
+    });
     document.querySelectorAll('.achievement-card').forEach(el=>{
       const stage=Number(el.dataset.achievement);
       el.classList.toggle('unlocked',(state.progress.completed||[]).includes(stage));
@@ -472,7 +489,8 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   }
   function winStage(){
     cancelTimers();state.phase='won';state.progress.completed=Array.from(new Set([...(state.progress.completed||[]),state.stage]));state.progress.unlocked=Math.max(state.progress.unlocked||1,Math.min(4,state.stage+1));state.unlocked=state.progress.unlocked;
-    if(state.stage===1)state.progress.codeOne='417';if(state.stage===3)state.progress.codeThree='583';saveProgress();sfx(660,.32,'triangle');
+    if(state.stage===1)state.progress.codeOne='417';if(state.stage===3)state.progress.codeThree='583';saveProgress();updateLoadoutUI();sfx(660,.32,'triangle');
+    const alreadyCompleted=(state.progress.completed||[]).includes(state.stage);if(!alreadyCompleted)state.progress.scrap=(state.progress.scrap||0)+25;
     const next=state.stage<4?`<button id="nextStage" class="btn primary">المرحلة التالية</button>`:'<button id="returnLobby" class="btn primary">العودة إلى اللوبي</button>';
     $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel" style="text-align:center"><div class="eyebrow">TEST CLEARED</div><h2 style="color:#d6b98f;font-size:32px">نجحت في الاختبار</h2><p>الوقت المتبقي: ${formatTime(state.seconds)}</p><p>تم حفظ تقدمك وفتح المرحلة التالية.</p><div class="modal-actions">${next}<button id="retryStage" class="btn secondary">إعادة المرحلة</button></div></div>`;
     $('nextStage')?.addEventListener('click',()=>{$('modalRoot').classList.remove('active');stageBrief(state.stage+1);});$('returnLobby')?.addEventListener('click',()=>{$('modalRoot').classList.remove('active');$('gameUI').classList.remove('active');showScreen('lobby');});$('retryStage').onclick=()=>{$('modalRoot').classList.remove('active');stageBrief(state.stage);};
@@ -482,7 +500,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   function formatTime(s){const n=Math.max(0,Math.ceil(s));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
 
   function fillStageCards(){const grid=$('stageGrid');grid.innerHTML='';for(let i=1;i<=4;i++){const card=document.createElement('button');const unlocked=i<=(state.progress.unlocked||1);card.className='stage-card'+(unlocked?'':' locked')+(state.selectedStage===i?' selected-stage':'');card.disabled=!unlocked;card.innerHTML=`<strong>${i}. ${STAGES[i].name}</strong><small>${formatTime(STAGES[i].time)} · ${unlocked?'متاح للاختيار':'مقفل 🔒'}</small>`;card.onclick=()=>{updateSelectedStage(i);showScreen('lobby');};grid.appendChild(card);}}
-  function resetProgress(){ $('modalRoot').classList.add('active');$('modalRoot').innerHTML='<div class="panel"><h2>إعادة ضبط التقدم؟</h2><p>سيتم إغلاق المراحل المفتوحة ومسح الشيفرات المحفوظة. هل أنت متأكد؟</p><div class="modal-actions"><button id="yesReset" class="btn danger">نعم، إعادة الضبط</button><button id="noReset" class="btn secondary">إلغاء</button></div></div>';$('yesReset').onclick=()=>{state.progress={unlocked:1,completed:[],codeOne:'',codeThree:''};state.unlocked=1;state.selectedStage=1;saveProgress();try{localStorage.setItem(selectedStageKey,'1');}catch{}$('modalRoot').classList.remove('active');fillStageCards();updateLoadoutUI();toast('تمت إعادة ضبط التقدم');};$('noReset').onclick=()=>$('modalRoot').classList.remove('active');}
+  function resetProgress(){ $('modalRoot').classList.add('active');$('modalRoot').innerHTML='<div class="panel"><h2>إعادة ضبط التقدم؟</h2><p>سيتم إغلاق المراحل المفتوحة ومسح الشيفرات المحفوظة. هل أنت متأكد؟</p><div class="modal-actions"><button id="yesReset" class="btn danger">نعم، إعادة الضبط</button><button id="noReset" class="btn secondary">إلغاء</button></div></div>';$('yesReset').onclick=()=>{state.progress={unlocked:1,completed:[],codeOne:'',codeThree:'',scrap:0,ownedItems:[]};state.unlocked=1;state.selectedStage=1;saveProgress();try{localStorage.setItem(selectedStageKey,'1');}catch{}$('modalRoot').classList.remove('active');fillStageCards();updateLoadoutUI();toast('تمت إعادة ضبط التقدم');};$('noReset').onclick=()=>$('modalRoot').classList.remove('active');}
 
   // Screen navigation, preparation room and settings.
   $('skipIntro').onclick=()=>{localStorage.setItem('saw_intro_seen_v2','1');showScreen('lobby');updateLoadoutUI();};
@@ -498,6 +516,13 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   $('achievements').onclick=()=>{updateLoadoutUI();renderAchievements();};$('achievementsQuick').onclick=()=>{updateLoadoutUI();renderAchievements();};
   $('achievementsBack').onclick=()=>showScreen('lobby');
   $('store').onclick=()=>{updateLoadoutUI();showScreen('storePanel');};
+  document.querySelectorAll('.store-unlock').forEach(el=>el.addEventListener('click',()=>{
+    const item=el.dataset.unlock,price=Number(el.dataset.price)||0;
+    if((state.progress.scrap||0)<price){toast('تحتاج إلى مزيد من القطع المعدنية');sfx(95,.12,'sawtooth');return;}
+    state.progress.scrap-=price;state.progress.ownedItems=Array.from(new Set([...(state.progress.ownedItems||[]),item]));
+    saveProgress();updateLoadoutUI();sfx(520,.12,'triangle');setTimeout(()=>sfx(155,.12,'square'),90);toast('تم فتح القطعة وتجهيزها من خزانة التخصيص');
+  }));
+
   $('storeBack').onclick=()=>showScreen('lobby');
   $('copyTikTok').onclick=async()=>{try{await navigator.clipboard.writeText('@nqf');toast('تم نسخ الحساب');}catch{toast('@nqf');}};
   $('openTikTok').onclick=()=>window.open('https://www.tiktok.com/@nqf','_blank','noopener');
