@@ -35,7 +35,7 @@ const fs = require('node:fs');
         });
         assert(response && response.ok(), 'Published site did not return HTTP 200');
         const build = await page.locator('meta[name="game-build"]').getAttribute('content').catch(() => null);
-        if (build === '04.6-prep-lobby-final') break;
+        if (build === '05.1-third-person-pro') break;
         await page.waitForTimeout(2500);
       }
     } else {
@@ -55,7 +55,7 @@ const fs = require('node:fs');
     assert.equal(loaderError, '', label + ' loader reported: ' + loaderError);
     if (live) {
       const build = await page.locator('meta[name="game-build"]').getAttribute('content');
-      assert.equal(build, '04.6-prep-lobby-final', 'Published site is not serving the new cinematic build');
+      assert.equal(build, '05.1-third-person-pro', 'Published site is not serving the new cinematic build');
     }
 
     const canvas = page.locator('#view');
@@ -74,15 +74,15 @@ const fs = require('node:fs');
     }
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
     assert.equal(await page.locator('.wardrobe-tab').count(), 5, label + ' should show five wardrobe tabs');
-    assert.equal(await page.locator('.wardrobe-item[data-slot="flashlight"]').count(), 3, label + ' should show three flashlight options');
+    assert.equal(await page.locator('.wardrobe-item[data-slot="flashlight"]').count(), 5, label + ' should show five flashlight color options');
     await page.screenshot({ path: output + '/' + label + '-prep-lobby.png' });
     await page.locator('.wardrobe-tab[data-tab="skin"]').click();
     await page.locator('.wardrobe-item[data-slot="skin"][data-value="operator"]').click();
     await page.locator('.wardrobe-tab[data-tab="accessories"]').click();
-    await page.locator('.wardrobe-item[data-slot="flashlight"][data-value="industrial"]').click();
+    await page.locator('.wardrobe-item[data-slot="flashlight"][data-value="blue"]').click();
     const savedLoadout = await page.evaluate(() => JSON.parse(localStorage.getItem('saw_with_hamood_loadout_v1') || '{}'));
     assert.equal(savedLoadout.skin, 'operator', label + ' skin was not saved locally');
-    assert.equal(savedLoadout.flashlight, 'industrial', label + ' flashlight was not saved locally');
+    assert.equal(savedLoadout.flashlight, 'blue', label + ' flashlight was not saved locally');
     await page.screenshot({ path: output + '/' + label + '-wardrobe.png' });
     await page.locator('#achievementsQuick').click();
     await page.waitForFunction(() => document.querySelector('#achievementsPanel')?.classList.contains('active'));
@@ -116,11 +116,11 @@ const fs = require('node:fs');
     }, null, { timeout: 15000 });
 
     const timer = (await page.locator('#timer').textContent()).trim();
-    assert.match(timer, /^01:2[0-9]$/, label + ' first-stage timer did not count down: ' + timer);
+    assert.match(timer, /^01:1[0-9]$/, label + ' first-stage timer did not count down: ' + timer);
     await page.screenshot({ path: output + '/' + label + '-gameplay.png' });
     assert.deepEqual(errors, [], label + ' uncaught browser errors: ' + errors.join(' | '));
 
-    return { httpStatus: response.status(), build: live ? '04.6-prep-lobby-final' : 'local', canvas: canvasState,
+    return { httpStatus: response.status(), build: live ? '05.1-third-person-pro' : 'local', canvas: canvasState,
       quality: graphicsQuality, stages: stageCount, unlockedStages: unlockedCount, timer, uncaughtErrors: errors.length };
   }
 
