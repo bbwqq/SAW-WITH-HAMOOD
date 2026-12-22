@@ -15,7 +15,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     inventory: [], interactionLocked:false, cameraMode:'thirdPerson'
   };
   const STAGES = {
-    1:{name:'الزنزانة المغلقة',time:90,brief:'أنت مقيد في زنزانة. اعثر على المفتاح فوق الطاولة، ثم استخدم الرمز 417 لفتح لوحة الباب والهروب.',objective:'اعثر على المفتاح، ثم أدخل الرمز 417 وافتح باب الزنزانة.',intro:'افحص الزنزانة بهدوء. المفتاح قريب، لكن الرمز مخبأ في العلامات على الجدار.'},
+    1:{name:'الزنزانة المغلقة',time:90,brief:'الباب محكم الإغلاق. فتّش الزنزانة، التقط المفتاح المعدني، وافحص العلامات الثلاث قبل محاولة فك القفل.',objective:'ابحث عن المفتاح، واقرأ العلامات الثلاث، ثم افتح القفل.',intro:'لا تلمس لوحة القفل قبل فحص العلامات. هناك ثلاث إشارات متناثرة في الزنزانة، والمفتاح ليس بعيداً.'},
     2:{name:'غرفة التروس',time:120,brief:'الرهينة داخل القفص. أوقف الآلة بسحب الرافعات حسب الترتيب 2 ثم 1 ثم 3، ثم افتح القفص.',objective:'اسحب الرافعات بالترتيب 2 ← 1 ← 3 ثم افتح القفص.',intro:'اسمع صوت التروس. لا تسحب الرافعات عشوائياً؛ الترتيب الصحيح 2 ثم 1 ثم 3.'},
     3:{name:'ممر الفخاخ',time:150,brief:'اجمع ثلاث بطاريات موزعة في الممر، ثم شغّل لوحة الكهرباء وافتح البوابة لإنقاذ الرهينة.',objective:'اجمع 3 بطاريات ثم شغّل لوحة الكهرباء وافتح البوابة.',intro:'الكشاف هو عينك في الظلام. راقب البطارية واجمع مصادر الطاقة الثلاثة.'},
     4:{name:'الغرفة الرئيسية',time:180,brief:'الاختبار الأخير. أدخل الشيفرة المجمعة من الاختبارات السابقة 417583 في لوحة الباب ثم اهرب.',objective:'أدخل الرمز المجمع 417583 في لوحة الخروج.',intro:'كل ما تعلمته يقود إلى هذه اللحظة. استخدم شيفرة المرحلتين السابقتين.'}
@@ -369,8 +369,56 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       for(let x=-2.2;x<=-.8;x+=.23)cylinder(worldGroup,x,1.35,-3.95,.035,.035,2.7,MAT.metal,8);
       box(worldGroup,-1.5,2.72,-3.95,1.65,.08,.13,MAT.metal);
       box(worldGroup,-3.15,.5,-1.45,1.9,.32,2.1,MAT.dark);box(worldGroup,-3.15,.72,-1.45,1.8,.12,2,MAT.rust);addCollider(-3.15,-1.45,1.7,1.8);
-      const key=sphere(worldGroup,-2.9,.98,-1.4,.12,MAT.yellow);key.scale.set(1.4,.35,.4);addInteractable(key,'التقط المفتاح',()=>{if(state.stageData.hasKey){toast('المفتاح معك بالفعل');return;}state.stageData.hasKey=true;key.visible=false;sfx(620,.15,'triangle');toast('حصلت على مفتاح الزنزانة');setObjective('أدخل الرمز 417 في لوحة الباب.');});
-      const keypad=box(worldGroup,1.2,1.55,-5.23,.48,.65,.12,MAT.dark);addInteractable(keypad,'لوحة الأرقام',()=>openCodeModal('417','أدخل رمز الزنزانة',()=>{state.stageData.codeOK=true;state.progress.codeOne='417';saveProgress();toast('تم قبول الرمز');setObjective('استخدم المفتاح وافتح باب الزنزانة.');sfx(740,.2,'sine');}));
+      // Detailed, physically based antique key with ring bow, teeth and a broad invisible pickup collider.
+      const keyGroup=new THREE.Group();keyGroup.position.set(-2.9,.91,-1.4);worldGroup.add(keyGroup);
+      const keyRust=new THREE.MeshStandardMaterial({color:0x9a6a42,metalness:.72,roughness:.43,map:rustTex,normalMap:metalNormal,roughnessMap:metalRough});
+      const keySteel=new THREE.MeshStandardMaterial({color:0xb7a17b,metalness:.88,roughness:.29});
+      const bow=new THREE.Mesh(new THREE.TorusGeometry(.105,.024,10,32),keySteel);bow.rotation.x=Math.PI/2;bow.position.set(-.09,.025,0);keyGroup.add(bow);
+      const bowInner=new THREE.Mesh(new THREE.TorusGeometry(.055,.009,8,24),keyRust);bowInner.rotation.x=Math.PI/2;bowInner.position.set(-.09,.027,0);keyGroup.add(bowInner);
+      const keyShaft=cylinder(keyGroup,.19,.025,0,.029,.026,.47,keyRust,20,[0,0,Math.PI/2]);
+      cylinder(keyGroup,.405,.025,0,.047,.047,.075,keySteel,18,[0,0,Math.PI/2]);
+      box(keyGroup,.30,.025,-.055,.065,.065,.075,keyRust);
+      box(keyGroup,.345,.025,-.055,.075,.065,.075,keySteel);
+      box(keyGroup,.285,.025,.052,.06,.065,.07,keyRust);
+      box(keyGroup,.36,.025,.052,.06,.065,.07,keySteel);
+      for(let i=0;i<5;i++){const nick=box(keyGroup,-.01+i*.075,.052,.03,.012,.009,.055,i%2?keySteel:keyRust);nick.rotation.y=.12*i;}
+      const keyGlow=new THREE.PointLight(0xffbd77,.14,1.05,2);keyGlow.position.set(-.05,.18,0);keyGroup.add(keyGlow);
+      const keyHitbox=new THREE.Mesh(new THREE.SphereGeometry(.31,16,12),new THREE.MeshBasicMaterial({transparent:true,opacity:0,colorWrite:false,depthWrite:false}));
+      keyHitbox.position.set(.14,.02,0);keyGroup.add(keyHitbox);
+      let isCollected=false;
+      addInteractable(keyGroup,'التقط مفتاح الزنزانة',()=>{
+        if(isCollected||state.stageData.hasKey)return;
+        isCollected=true;state.stageData.hasKey=true;keyHitbox.visible=false;keyGroup.visible=false;
+        interactables=interactables.filter(item=>item!==keyGroup);state.target=null;$('interact').classList.remove('show');
+        state.inventory=Array.from(new Set([...(state.inventory||[]),'مفتاح الزنزانة']));updateInventoryUI();
+        toast('تم التقاط مفتاح الزنزانة');setObjective('افحص العلامات الثلاث حول الزنزانة للحصول على شفرة القفل.');
+        sfx(720,.055,'triangle',.14);setTimeout(()=>sfx(185,.13,'triangle',.16),65);
+      },4.8);
+      // Three wall marks must be examined before the code pad can be used.
+      const cluePositions=[[-3.15,1.55,-5.27],[-.35,2.06,-5.27],[2.45,1.48,-5.27]];
+      const clueDigits=['4','1','7'];
+      cluePositions.forEach((p,i)=>{
+        const clueGroup=new THREE.Group();clueGroup.position.set(p[0],p[1],p[2]);worldGroup.add(clueGroup);
+        const chalk=new THREE.MeshStandardMaterial({color:0xd8cbb0,roughness:.98,metalness:0,emissive:0x241f18,emissiveIntensity:.08});
+        box(clueGroup,0,0,0,.49,.37,.045,MAT.dark);
+        const digit=clueDigits[i];
+        if(digit==='4'){box(clueGroup,-.08,.02,.035,.045,.27,.018,chalk);box(clueGroup,.06,-.065,.035,.045,.16,.018,chalk);box(clueGroup,0,-.045,.045,.24,.04,.018,chalk);}
+        if(digit==='1'){box(clueGroup,.04,0,.035,.045,.29,.018,chalk);box(clueGroup,-.02,.13,.035,.11,.04,.018,chalk);}
+        if(digit==='7'){box(clueGroup,0,.13,.035,.25,.04,.018,chalk);const stroke=box(clueGroup,.07,-.015,.035,.045,.26,.018,chalk);stroke.rotation.z=.32;}
+        const screwMat=MAT.metal;for(const x of [-.19,.19])for(const y of [-.13,.13])sphere(clueGroup,x,y,.04,.018,screwMat);
+        addInteractable(clueGroup,'افحص العلامة '+(i+1),()=>{
+          if(state.stageData.clues.includes(i))return;
+          state.stageData.clues.push(i);state.inventory=Array.from(new Set([...(state.inventory||[]),'علامة '+(i+1)]));updateInventoryUI();
+          sfx(360+i*65,.07,'triangle',.12);toast('تم تسجيل العلامة '+(i+1)+' · '+state.stageData.clues.length+'/3');
+          if(state.stageData.clues.length===3){toast('ترتيب العلامات يعطي شفرة القفل: 417');setObjective('أدخل الشفرة التي اكتشفتها، ثم استخدم مفتاح الزنزانة.');}
+        },5.2);
+      });
+      const keypad=box(worldGroup,1.2,1.55,-5.23,.48,.65,.12,MAT.dark);
+      addInteractable(keypad,'لوحة الأرقام',()=>{
+        if(!state.stageData.hasKey){toast('تحتاج إلى مفتاح الزنزانة أولاً');return;}
+        if(state.stageData.clues.length<3){toast('افحص العلامات الثلاث قبل محاولة فتح القفل');return;}
+        openCodeModal('417','أدخل الشفرة التي جمعتها من العلامات',()=>{state.stageData.codeOK=true;state.progress.codeOne='417';saveProgress();toast('تم قبول الشفرة');setObjective('استخدم المفتاح لفتح باب الزنزانة.');sfx(740,.2,'sine');});
+      });
       makeDoor(worldGroup,'باب الزنزانة',()=>{if(!state.stageData.hasKey){toast('الباب مقفل. ابحث عن المفتاح.');return;}if(!state.stageData.codeOK){toast('أدخل الرمز أولاً.');return;}winStage();});
       addCollider(0,-2.6,1.5,1.1);
     }
