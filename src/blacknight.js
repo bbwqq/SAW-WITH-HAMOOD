@@ -73,6 +73,7 @@ function handleServerMessage(m){
  if(m.type==='roomsList')renderPublicRooms(m.rooms||[]);
  if(m.type==='missionStarted'){selectedStage=m.settings?.stage||selectedStage;difficulty=m.settings?.difficulty||difficulty;startGame(true)}
  if(m.type==='worldState'){objectiveItems=m.state?.itemsCollected||0;doorOpened=!!m.state?.doorOpened;updateObjective()}
+ if(m.type==='ghostState'&&ghostRoot){ghostNetTarget={x:m.position.x,y:m.position.y,z:m.position.z,yaw:m.position.yaw||0}}
  if(m.type==='playerMoved'){updateRemotePlayer(m.player)}
  if(m.type==='playerLeft'){removeRemotePlayer(m.playerId)}
  if(m.type==='playerAction'){handleRemoteAction(m)}
@@ -274,22 +275,34 @@ function tickGame(dt,t){
  camera.rotation.set(pitch,yaw,0,'YXZ');
  let targetDistance=ghostRoot?camera.position.distanceTo(ghostRoot.position):99;
  if(ghostRoot){
-  const dx=camera.position.x-ghostRoot.position.x,dz=camera.position.z-ghostRoot.position.z;
-  const dist=Math.max(.001,Math.hypot(dx,dz)),hunting=dist<10.5;
-  if(hunting){
-   const chaseSpeed=(.38+chaseFactor*.72)*(selectedStage>=5?1.12:1);
-   ghostRoot.position.x+=dx/dist*chaseSpeed*dt;ghostRoot.position.z+=dz/dist*chaseSpeed*dt;
-   ghostRoot.rotation.y=Math.atan2(dx,dz);
-  }else{
-   ghostRoot.position.x=Math.sin(t*.42)*.55;
-   ghostRoot.position.z=-8.6+Math.sin(t*.7)*.7;
+  const authoritative=!room||localMode||isHost;
+  if(authoritative){
+   const dx=camera.position.x-ghostRoot.position.x,dz=camera.position.z-ghostRoot.position.z;
+   const dist=Math.max(.001,Math.hypot(dx,dz)),hunting=dist<10.5;
+   if(hunting){
+    const chaseSpeed=(.38+chaseFactor*.72)*(selectedStage>=5?1.12:1);
+    ghostRoot.position.x+=dx/dist*chaseSpeed*dt;ghostRoot.position.z+=dz/dist*chaseSpeed*dt;
+    ghostRoot.rotation.y=Math.atan2(dx,dz);
+   }else{
+    ghostRoot.position.x=Math.sin(t*.42)*.55;
+    ghostRoot.position.z=-8.6+Math.sin(t*.7)*.7;
+   }
+   ghostRoot.position.y=1+Math.sin(t*1.4)*.13;
+   ghostRoot.visible=dist<12||Math.sin(t*.25)>.92;
+   if(room&&!localMode&&performance.now()-ghostSendAt>90){
+    ghostSendAt=performance.now();
+    send({type:'ghostState',position:{x:ghostRoot.position.x,y:ghostRoot.position.y,z:ghostRoot.position.z,yaw:ghostRoot.rotation.y}});
+   }
+  }else if(ghostNetTarget){
+   const target=new THREE.Vector3(ghostNetTarget.x,ghostNetTarget.y,ghostNetTarget.z);
+   ghostRoot.position.lerp(target,Math.min(1,dt*12));
+   ghostRoot.rotation.y=ghostNetTarget.yaw;
+   ghostRoot.visible=camera.position.distanceTo(ghostRoot.position)<13;
   }
-  ghostRoot.position.y=1+Math.sin(t*1.4)*.13;
-  ghostRoot.visible=dist<12||Math.sin(t*.25)>.92;
   targetDistance=camera.position.distanceTo(ghostRoot.position);
  }
- if(targetDistance<7){sanity=clamp(sanity-d.sanity*dt*1.5,0,100);if(sanity<48&&Math.random()<dt*.12)activateScare()}
- if(ghostRoot&&targetDistance<1.55){activateScare();ghostRoot.position.set(0,1,-8.6)}
+ if(targetDistance<7){sanity=clamp(sanity-d.sanity*dt*1.5,0,100);if(sanity<48&&Math.random()<dt*.12&&(localMode||!room||isHost))activateScare()}
+ if(ghostRoot&&targetDistance<1.55&&(localMode||!room||isHost)){activateScare();ghostRoot.position.set(0,1,-8.6)}
  if(targetDistance>9&&sanity<100)sanity=clamp(sanity+dt*.7,0,100);
  gameClock-=dt;if(gameClock<=0){gameClock=0;failChapter()}
  const remain=Math.floor(gameClock);$('hudStage').textContent=String(selectedStage).padStart(2,'0')+' / 06';$('hudPlayers').textContent=String(players.length||1).padStart(2,'0')+' / 04';
