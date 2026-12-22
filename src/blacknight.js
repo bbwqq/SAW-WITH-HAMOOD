@@ -138,20 +138,70 @@ function addBox(parent,x,y,z,w,h,d,mat){const m=new THREE.Mesh(new THREE.BoxGeom
 function addLimb(parent,a,b,r1,r2,mat){const A=new THREE.Vector3(...a),B=new THREE.Vector3(...b),v=B.clone().sub(A),g=new THREE.CylinderGeometry(r2,r1,v.length(),9);const m=new THREE.Mesh(g,mat);m.position.copy(A.add(B).multiplyScalar(.5));m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),v.normalize());parent.add(m);return m}
 function makeOperative(parent,index,scale=1){
  const c=OPERATIVES[index],g=new THREE.Group();parent.add(g);g.scale.setScalar(scale);
- const skin=makeMat(c.skin,.85),coat=makeMat(c.coat,.88),pants=makeMat(0x242728,.92),boots=makeMat(0x141517,.75,.15),hair=makeMat(c.hair,.92),gear=makeMat(0x15191b,.6,.1),accent=makeMat(c.accent,.45,.1);
- const torso=addBox(g,0,1.24,0,.58,.72,.31,coat);const vest=addBox(g,0,1.28,-.17,.48,.5,.035,gear);
- addBox(g,0,1.05,-.19,.42,.12,.045,accent);
- const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.1,.15,10),skin);neck.position.y=1.67;g.add(neck);
- const head=new THREE.Mesh(new THREE.SphereGeometry(.18,16,12),skin);head.scale.set(.87,1.12,.92);head.position.y=1.86;g.add(head);
- const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.182,16,10,0,Math.PI*2,0,Math.PI*.55),hair);hairCap.position.set(0,1.91,.01);g.add(hairCap);
- const leftArm=addLimb(g,[-.34,1.48,0],[-.42,.86,-.03],.105,.075,coat),rightArm=addLimb(g,[.34,1.48,0],[.42,.88,-.05],.105,.075,coat);
- for(const x of [-.42,.42]){const hand=new THREE.Mesh(new THREE.SphereGeometry(.075,10,8),skin);hand.position.set(x,.82,-.04);g.add(hand)}
- for(const x of [-.17,.17]){addBox(g,x,.59,0,.23,.5,.25,pants);addBox(g,x,.23,-.03,.2,.13,.35,boots);addBox(g,x,.42,-.015,.21,.12,.24,gear)}
- const backpack=addBox(g,0,1.34,.21,.39,.52,.2,gear);backpack.rotation.x=-.05;
- // chest strap and utility tools
- const strap=addBox(g,-.14,1.32,-.199,.07,.57,.026,accent);strap.rotation.z=-.22;
- for(let k=0;k<3;k++)addBox(g,.16,1.22-k*.12,-.22,.09,.07,.028,gear);
- g.userData={torso,leftArm,rightArm,head,index};return g;
+ const female=c.gender==='F';
+ const skin=makeMat(c.skin,.82),coat=makeMat(c.coat,.72),pants=makeMat(0x242728,.84),boots=makeMat(0x141517,.6,.12),hair=makeMat(c.hair,.9),gear=makeMat(0x15191b,.55,.12),accent=makeMat(c.accent,.42,.18),rubber=makeMat(0x101416,.88);
+ const addCapsule=(x,y,z,r,len,mat,stretch=[1,1,1])=>{const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,6,12),mat);m.position.set(x,y,z);m.scale.set(...stretch);g.add(m);return m};
+ // Layered field jacket, shaped torso and raised collar.
+ addCapsule(0,1.25,0,female?.235:.27,.48,coat,[female?.93:1.04,1,.78]);
+ addCapsule(0,1.28,-.155,female?.19:.22,.34,gear,[1,.95,.24]);
+ const collar=addBox(g,0,1.62,-.015,.34,.12,.32,gear);collar.rotation.x=-.12;
+ addBox(g,0,1.02,-.12,.48,.1,.14,rubber);
+ const belt=addBox(g,0,.93,-.13,.52,.09,.12,gear);addBox(g,0,.93,-.205,.12,.065,.035,accent);
+ // Shoulder pads, stitched chest pockets and radio.
+ for(const side of [-1,1]){
+  const shoulder=new THREE.Mesh(new THREE.SphereGeometry(.15,14,10),coat);shoulder.scale.set(1,.72,.9);shoulder.position.set(side*(female?.27:.31),1.48,0);g.add(shoulder);
+  const pouch=addBox(g,side*.17,1.23,-.225,.14,.17,.055,gear);pouch.rotation.z=side*.05;
+  addBox(g,side*.17,1.23,-.258,.115,.025,.018,accent);
+  const radio=addBox(g,side*.26,1.38,-.19,.075,.14,.06,metalMat());
+  radio.rotation.z=side*.08;
+ }
+ // Neck, face, ears and a distinct haircut for each operative.
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.07,.09,.16,12),skin);neck.position.y=1.69;g.add(neck);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.18,24,18),skin);head.scale.set(female?.88:.92,1.13,.94);head.position.set(0,1.86,-.01);g.add(head);
+ const hairCap=new THREE.Mesh(new THREE.SphereGeometry(.19,20,14,0,Math.PI*2,0,Math.PI*.6),hair);hairCap.position.set(0,1.91,.015);g.add(hairCap);
+ if(female){
+  const leftHair=addCapsule(-.15,1.66,.015,.065,.28,hair,[1,1.1,.9]);leftHair.rotation.z=-.12;
+  const rightHair=addCapsule(.15,1.66,.015,.065,.28,hair,[1,1.1,.9]);rightHair.rotation.z=.12;
+  if(index===3){const tail=addCapsule(.02,1.55,.18,.06,.28,hair);tail.rotation.x=-.25}
+ }else{
+  const fringe=new THREE.Mesh(new THREE.SphereGeometry(.15,16,10),hair);fringe.scale.set(1,.42,.58);fringe.position.set(0,1.99,-.105);g.add(fringe);
+  if(index===2){const beard=new THREE.Mesh(new THREE.SphereGeometry(.08,14,10),hair);beard.scale.set(1,.55,.45);beard.position.set(0,1.73,-.14);g.add(beard)}
+ }
+ const eyeMat=makeMat(0x121619,.35),white=makeMat(0xc5bcb0,.6);
+ for(const side of [-1,1]){
+  const eye=new THREE.Mesh(new THREE.SphereGeometry(.026,10,8),white);eye.position.set(side*.067,1.87,-.173);g.add(eye);
+  const pupil=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),eyeMat);pupil.position.set(side*.067,1.87,-.195);g.add(pupil);
+  const brow=addBox(g,side*.067,1.915,-.17,.07,.018,.025,hair);brow.rotation.z=side*.04;
+  const ear=new THREE.Mesh(new THREE.SphereGeometry(.045,10,8),skin);ear.position.set(side*.174,1.85,0);g.add(ear);
+ }
+ const nose=new THREE.Mesh(new THREE.SphereGeometry(.032,10,8),skin);nose.scale.set(.75,1,.75);nose.position.set(0,1.83,-.195);g.add(nose);
+ const mouth=new THREE.Mesh(new THREE.BoxGeometry(.075,.012,.012),makeMat(0x503b39,.9));mouth.position.set(0,1.775,-.185);g.add(mouth);
+ // Articulated arms with gloves and visible elbow joints.
+ const leftUpper=addLimb(g,[-.29,1.47,0],[-.39,1.12,-.025],.11,.085,coat);
+ const leftLower=addLimb(g,[-.39,1.12,-.025],[-.43,.84,-.08],.085,.06,coat);
+ const rightUpper=addLimb(g,[.29,1.47,0],[.39,1.12,-.025],.11,.085,coat);
+ const rightLower=addLimb(g,[.39,1.12,-.025],[.43,.84,-.08],.085,.06,coat);
+ for(const side of [-1,1]){
+  const elbow=new THREE.Mesh(new THREE.SphereGeometry(.083,12,10),coat);elbow.position.set(side*.39,1.12,-.025);g.add(elbow);
+  const glove=new THREE.Mesh(new THREE.SphereGeometry(.07,12,10),rubber);glove.position.set(side*.43,.81,-.1);g.add(glove);
+  for(let i=0;i<4;i++)addLimb(g,[side*(.44+i*.006),.8,-.12],[side*(.45+i*.025),.72,-.14],.022,.012,rubber);
+ }
+ // Tapered tactical trousers, knee pads and heavy boots.
+ for(const side of [-1,1]){
+  addLimb(g,[side*.15,.86,.015],[side*.17,.48,0],.135,.105,pants);
+  addLimb(g,[side*.17,.48,0],[side*.18,.22,-.01],.105,.075,pants);
+  const knee=new THREE.Mesh(new THREE.SphereGeometry(.11,12,10),gear);knee.scale.set(1,.65,.65);knee.position.set(side*.17,.47,-.075);g.add(knee);
+  const boot=addCapsule(side*.18,.12,-.055,.095,.16,boots,[1,.7,1.45]);boot.rotation.x=-.08;
+  addBox(g,side*.17,.27,-.08,.2,.055,.04,gear);
+ }
+ // Backpack, utility harness, stitched straps, patches and character-specific kit.
+ const backpack=addCapsule(0,1.34,.2,.19,.38,gear,[1,1.15,.75]);
+ for(const side of [-1,1]){const strap=addBox(g,side*.12,1.31,-.205,.045,.56,.025,accent);strap.rotation.z=-side*.2}
+ for(let i=0;i<3;i++){const clip=addBox(g,-.18+i*.18,.99,-.21,.09,.08,.045,gear);clip.rotation.z=.04}
+ if(index===1){const medkit=addBox(g,.25,1.18,.3,.28,.32,.18,makeMat(0xddd8ca,.75));medkit.rotation.z=-.05;addBox(g,.25,1.18,.205,.16,.04,.025,accent);addBox(g,.25,1.18,.205,.04,.16,.025,accent)}
+ if(index===2){const tool=addBox(g,-.28,1.13,.18,.12,.38,.12,metalMat());tool.rotation.z=-.2}
+ if(index===3){const strap=addBox(g,0,1.55,.22,.06,.36,.06,accent);strap.rotation.z=.1}
+ g.userData={index,leftUpper,leftLower,rightUpper,rightLower,head,backpack};return g;
 }
 function buildPreviewCharacter(){
  if(!previewRoot)return;while(previewRoot.children.length)previewRoot.remove(previewRoot.children[0]);
