@@ -61,7 +61,10 @@ function verifyKeyAndCameraSource() {
 
   async function exerciseGame(page, label, live) {
     const errors = [];
+    const consoleDiagnostics = [];
     page.on('pageerror', error => errors.push(error.message));
+    page.on('console', msg => { if (msg.type() === 'error' || msg.type() === 'warning') consoleDiagnostics.push(msg.type() + ': ' + msg.text().slice(0, 220)); });
+    page.on('requestfailed', req => { if (req.url().includes('codelove') || req.url().includes('three@0.164.1')) consoleDiagnostics.push('REQUEST: ' + req.url() + ' ' + (req.failure()?.errorText || 'failed')); });
     await prepare(page);
 
     let response;
@@ -112,7 +115,7 @@ function verifyKeyAndCameraSource() {
     }
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
     await page.waitForFunction(() => ['high-detail','fallback'].includes(document.body.dataset.lobbyCharacter), null, {timeout:25000});
-    assert.equal(await page.locator('body').getAttribute('data-lobby-character'),'high-detail',label + ' high-detail PBR lobby model failed to load');
+    assert.equal(await page.locator('body').getAttribute('data-lobby-character'),'high-detail',label + ' high-detail PBR lobby model failed to load: '+(await page.locator('body').getAttribute('data-lobby-character-error'))+' | '+consoleDiagnostics.join(' || '));
     assert.equal(await page.locator('.prep-profile').count(), 1, label + ' profile column missing');
     assert.equal(await page.locator('.prep-showroom').count(), 1, label + ' character showroom column missing');
     assert.equal(await page.locator('.wardrobe-panel').count(), 1, label + ' wardrobe column missing');
