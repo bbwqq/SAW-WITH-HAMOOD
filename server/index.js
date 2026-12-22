@@ -11,14 +11,19 @@ const code=()=>{const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let 
 const publicPlayer=p=>({id:p.id,name:p.name,level:p.level,xp:p.xp,character:p.character,platform:p.platform,ready:p.ready,host:p.host,position:p.position||null,down:p.down||false});
 function snapshot(room,forId){return {code:room.code,private:room.private,hostId:room.hostId,settings:room.settings,players:[...room.players.values()].map(publicPlayer),state:{itemsCollected:room.itemsCollected.size,doorOpened:room.doorOpened},isHost:room.hostId===forId}}
 function roomBroadcast(room,payload){for(const p of room.players.values())send(p.ws,payload)}
-function publishRoom(room){roomBroadcast(room,{type:'roomState',room:snapshot(room,'')});for(const p of room.players.values())send(p.ws,{type:'roomState',room:snapshot(room,p.id)})}
+function publishRoom(room){for(const p of room.players.values())send(p.ws,{type:'roomState',room:snapshot(room,p.id)})}
+function detachFromRoom(client){
+ const room=client.roomCode?rooms.get(client.roomCode):null;
+ if(!room){client.roomCode=null;return}
+ room.players.delete(client.id);
+ for(const p of room.players.values())send(p.ws,{type:'playerLeft',playerId:client.id});
+ if(room.hostId===client.id){const next=room.players.values().next().value;room.hostId=next?.id||null;if(next)next.host=true}
+ client.roomCode=null;
+ if(room.players.size===0)rooms.delete(room.code);else publishRoom(room);
+}
 function leave(ws){
  const client=clients.get(ws);if(!client)return;
- const room=client.roomCode?rooms.get(client.roomCode):null;
- if(room){room.players.delete(client.id);if(room.hostId===client.id){const next=room.players.values().next().value;room.hostId=next?.id||null;if(next)next.host=true}
-  for(const p of room.players.values())send(p.ws,{type:'playerLeft',playerId:client.id});
-  if(room.players.size===0)rooms.delete(room.code);else publishRoom(room);
- }
+ detachFromRoom(client);
  clients.delete(ws);
 }
 function fail(ws,message){send(ws,{type:'error',message})}
@@ -56,7 +61,7 @@ function handle(ws,msg){
    break;
   }
   case 'createRoom':{
-   if(client.roomCode)leave(ws);
+   if(client.roomCode)detachFromRoom(client);
    let roomCode;do{roomCode=code()}while(rooms.has(roomCode));
    const room={code:roomCode,private:!!msg.private,hostId:client.id,createdAt:now(),settings:{stage:Math.max(1,Math.min(6,Number(msg.settings?.stage)||1)),difficulty:['easy','medium','hard'].includes(msg.settings?.difficulty)?msg.settings.difficulty:'medium'},players:new Map(),itemsCollected:new Set(),doorOpened:false,started:false};
    rooms.set(room.code,room);enterRoom(ws,room,client);
