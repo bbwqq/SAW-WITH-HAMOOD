@@ -180,7 +180,7 @@ function buildEnvironment(chapter,inGame){
  while(worldGroup?.children?.length)worldGroup.remove(worldGroup.children[0]);
  if(!worldGroup){worldGroup=new THREE.Group();scene.add(worldGroup)}
  if(ghostRoot){scene.remove(ghostRoot);ghostRoot=null}
- const floor=makeMat(chapter===6?0x202a31:0x30251e,.48,.08),wall=makeMat(chapter===6?0x354047:0x48403a,.9),wood=makeMat(0x35241c,.72),dark=makeMat(0x171516,.94),metal=makeMat(0x5d5d57,.34,.75),gold=makeMat(0x97754e,.38,.5);
+ const floor=new THREE.MeshPhysicalMaterial({color:chapter===6?0x202a31:chapter===5?0x2d3436:0x30251e,roughness:chapter>=5?.22:.48,metalness:chapter>=5?.12:.06,clearcoat:chapter>=5?.85:.18,clearcoatRoughness:.16}),wall=makeMat(chapter===6?0x354047:chapter===5?0x34383a:0x48403a,.9),wood=makeMat(0x35241c,.72),dark=makeMat(0x171516,.94),metal=new THREE.MeshPhysicalMaterial({color:0x5d5d57,roughness:.3,metalness:.78,clearcoat:.35}),gold=makeMat(0x97754e,.38,.5);
  addBox(worldGroup,0,-.14,0,13,.28,26,floor);
  if(chapter!==6){
   addBox(worldGroup,-6.35,1.55,-1,.3,3.1,24,wall);addBox(worldGroup,6.35,1.55,-1,.3,3.1,24,wall);
@@ -509,7 +509,7 @@ function updateVoiceDistanceV2(){
 function buildEnvironmentV2(chapter,inGame){
   if(!scene)return;
   if(worldGroup)scene.remove(worldGroup);
-  worldGroup=new THREE.Group();scene.add(worldGroup);worldCollectibles=[];remoteRoots.forEach((r)=>scene.remove(r));remoteRoots.clear();
+  worldGroup=new THREE.Group();scene.add(worldGroup);worldCollectibles=[];worldColliders=[];remoteRoots.forEach((r)=>scene.remove(r));remoteRoots.clear();
   const floor=makeMat(chapter===6?0x202a31:0x30251e,.48,.08),wall=makeMat(chapter===6?0x354047:0x48403a,.9),wood=makeMat(0x35241c,.72),dark=makeMat(0x171516,.94),metal=makeMat(0x5d5d57,.34,.75),gold=makeMat(0x97754e,.38,.5);
   addBox(worldGroup,0,-.14,0,13,.28,26,floor);
   addBox(worldGroup,-6.35,1.55,-1,.3,3.1,24,wall);addBox(worldGroup,6.35,1.55,-1,.3,3.1,24,wall);
@@ -522,12 +522,12 @@ function buildEnvironmentV2(chapter,inGame){
   const rail=addBox(worldGroup,4.95,1.35,-3.7,.09,2.45,7,metal);rail.rotation.x=-.22;
   const neon=new THREE.PointLight(0xb92431,2.6,9);neon.position.set(5.9,2.1,-3.8);worldGroup.add(neon);addBox(worldGroup,6.12,2,-3.8,.08,.5,.12,makeMat(0xff2d3a,.2));
   const d=new THREE.Group();d.position.set(-3.2,0,-5.8);worldGroup.add(d);doorRoot=d;addBox(d,0,1,0,1.65,2.1,.17,wood);addBox(d,0,.48,-.1,1.2,.62,.03,dark);addBox(d,0,1.55,-.1,1.2,.62,.03,dark);addBox(d,.65,1,.1,.07,.13,.07,gold);
-  addBox(worldGroup,-4.85,.75,-2.6,1.3,.13,.7,wood);addBox(worldGroup,-4.85,1.25,-2.6,.08,.85,.08,metal);addBox(worldGroup,4.9,.72,2.5,1.1,1.35,.9,wood);
+  addBox(worldGroup,-4.85,.75,-2.6,1.3,.13,.7,wood);addBox(worldGroup,-4.85,1.25,-2.6,.08,.85,.08,metal);addBox(worldGroup,4.9,.72,2.5,1.1,1.35,.9,wood);addWorldCollider(-4.85,-2.6,.78,.46,'side-table');addWorldCollider(4.9,2.5,.7,.62,'display-cabinet');addWorldCollider(-3.2,-5.8,.9,.18,'main-door');
   if(chapter===2){for(let i=0;i<5;i++)addBox(worldGroup,-4.6,.2+i*.42,-8,.8,.16,1.5,wood)}
   if(chapter===4){for(let i=0;i<7;i++)addBox(worldGroup,0,.2+i*.2,-9+i*.35,2.5,.2,.35,wood)}
   if(chapter===5){for(let i=0;i<6;i++){const p=addBox(worldGroup,-5.8,2.3,-9+i*3,.13,.13,2,metal);p.rotation.x=.04}}
   if(chapter===6){const rainMat=new THREE.LineBasicMaterial({color:0x92aabd,transparent:true,opacity:.38}),pts=[];for(let i=0;i<300;i++){let x=(Math.random()-.5)*24,y=Math.random()*9,z=(Math.random()-.5)*26;pts.push(new THREE.Vector3(x,y,z),new THREE.Vector3(x-.07,y-.55,z))}worldGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),rainMat))}
-  scene.fog=new THREE.FogExp2(chapter===6?0x24313a:0x151a20,chapter===5?.06:chapter===6?.05:.035);
+  scene.fog=new THREE.FogExp2(chapter===6?0x24313a:chapter===5?0x283337:0x151a20,chapter===5?.075:chapter===6?.052:.035);
   for(let i=0;i<3;i++){const x=-3.8+i*3.8,z=-3.3+(i%2)*2.4,item=new THREE.Mesh(new THREE.OctahedronGeometry(.19,0),new THREE.MeshStandardMaterial({color:0xd1a86c,emissive:0x6b3118,emissiveIntensity:.85,metalness:.7,roughness:.25}));item.position.set(x,.9,z);item.userData.id='seal-'+i;worldGroup.add(item);worldCollectibles.push(item)}
   const amber=new THREE.PointLight(0xdba96b,2.2,9);amber.position.set(-2.6,2.6,-7);worldGroup.add(amber);const moon=new THREE.PointLight(0x8eaec3,.9,14);moon.position.set(0,2.4,-11);worldGroup.add(moon);
   ghostRoot=makeGhost();ghostRoot.position.set(0,1,-8.6);ghostRoot.visible=inGame;worldGroup.add(ghostRoot);
