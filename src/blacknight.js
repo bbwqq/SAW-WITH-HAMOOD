@@ -148,8 +148,16 @@ function makeOperative(parent,index,scale=1){
 }
 function buildPreviewCharacter(){
  if(!previewRoot)return;while(previewRoot.children.length)previewRoot.remove(previewRoot.children[0]);
- const pedestal=new THREE.Mesh(new THREE.CylinderGeometry(.78,.88,.08,40),makeMat(0x25211d,.4,.55));pedestal.position.y=.03;previewRoot.add(pedestal);
- const rig=makeOperative(previewRoot,selectedCharacter,1.15);rig.position.y=.08;const glow=new THREE.PointLight(0xd4ad7b,1.7,4);glow.position.set(-1,2,2);previewRoot.add(glow);
+ const pedestal=new THREE.Mesh(new THREE.BoxGeometry(5.25,.09,1.1),makeMat(0x211f1d,.38,.5));pedestal.position.set(0,.02,0);previewRoot.add(pedestal);
+ const roster=[];
+ for(let i=0;i<4;i++){
+  const rig=makeOperative(previewRoot,i,.88);rig.position.set((i-1.5)*1.25,.08,0);rig.rotation.y= i===selectedCharacter?.06:Math.PI*.04;rig.userData.idleOffset=i*.8;roster.push(rig);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.018,8,36),new THREE.MeshStandardMaterial({color:i===selectedCharacter?0xd1a16e:0x55504a,emissive:i===selectedCharacter?0x8f4527:0x111111,emissiveIntensity:i===selectedCharacter?.7:.1,metalness:.55,roughness:.4}));
+  ring.rotation.x=Math.PI/2;ring.position.set((i-1.5)*1.25,.085,.05);previewRoot.add(ring);
+ }
+ previewRoot.userData.roster=roster;
+ const glow=new THREE.PointLight(0xd4ad7b,2.1,7);glow.position.set(0,2.8,2.1);previewRoot.add(glow);
+ camera.position.set(0,1.55,6.4);camera.lookAt(0,1.02,-.75);
 }
 function setup3D(){
  const canvas=$('sceneCanvas');renderer=new THREE.WebGLRenderer({canvas,antialias:!isMobile(),powerPreference:'high-performance',alpha:false});
@@ -281,7 +289,7 @@ function removeRemotePlayer(id){const r=remoteRoots.get(id);if(r){scene.remove(r
 function render3D(time){
  if(!renderer||!scene||!camera)return;const dt=Math.min(.04,clock.getDelta()),t=time*.001;
  if(gameActive)tickGame(dt,t);
- if(previewRoot){previewRoot.visible=!gameActive;previewRoot.rotation.y=Math.sin(t*.2)*.12;}
+ if(previewRoot){previewRoot.visible=!gameActive;previewRoot.rotation.y=Math.sin(t*.2)*.06;for(const [i,rig] of (previewRoot.userData.roster||[]).entries()){rig.position.y=.08+Math.sin(t*1.15+(rig.userData.idleOffset||0))*.018;rig.rotation.y=(i===selectedCharacter?-.06:.05)+Math.sin(t*.5+i)*.025;}}
  if(playerRoot&&gameActive){playerRoot.position.set(camera.position.x,0,camera.position.z);playerRoot.rotation.y=yaw}
  if(viewWeapon&&gameActive){viewWeapon.visible=true;viewWeapon.position.y=-.33+Math.sin(walkPhase*2)*.01;viewWeapon.userData.pistol.visible=selectedTool==='pistol';}
  if(ghostRoot&&ghostRoot.visible)ghostRoot.rotation.y=Math.sin(t*.7)*.3;
