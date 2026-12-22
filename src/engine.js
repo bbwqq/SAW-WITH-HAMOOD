@@ -45,7 +45,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     $('gameUI').classList.toggle('active',name==='game');
     if(name!=='game'){$(name)?.classList.add('active');}
     const previous=state.screen;state.screen=name;
-    if(name==='lobby'&&previous==='game'&&rendererReady){createRoom(0);if(lobbyAvatar)lobbyAvatar.visible=true;else buildLobbyAvatar();updateLoadoutUI();}
+    if(name==='lobby'&&(previous==='game'||previous==='stageSelect')&&rendererReady){createRoom(0);if(lobbyAvatar)lobbyAvatar.visible=true;else buildLobbyAvatar();updateLoadoutUI();}
     if(lobbyAvatar)lobbyAvatar.visible=name==='lobby';
   }
   function saveProgress(){ try{localStorage.setItem(progressKey,JSON.stringify(state.progress));}catch{} }
@@ -495,7 +495,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   $('credits').onclick=()=>showScreen('creditsPanel');
   $('prepCredits').onclick=()=>showScreen('creditsPanel');
   $('creditsBack').onclick=()=>showScreen('lobby');
-  $('achievements').onclick=()=>{updateLoadoutUI();renderAchievements();};
+  $('achievements').onclick=()=>{updateLoadoutUI();renderAchievements();};$('achievementsQuick').onclick=()=>{updateLoadoutUI();renderAchievements();};
   $('achievementsBack').onclick=()=>showScreen('lobby');
   $('store').onclick=()=>{updateLoadoutUI();showScreen('storePanel');};
   $('storeBack').onclick=()=>showScreen('lobby');
