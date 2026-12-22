@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const BUILD = '05.2-third-person-ready';
+const BUILD = '05.4-third-person-release';
 const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
 
 function secondsFromClock(value) {
