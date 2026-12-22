@@ -11,7 +11,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     settings: {music:22,sfx:82,voice:85,sensitivity:65,quality:'high'},
     progress: {unlocked:1,completed:[],codeOne:'',codeThree:'',scrap:null,ownedItems:[]},
     selectedStage: 1,
-    loadout: {skin:'prisoner',head:'iron',outfit:'tactical',gloves:'black',flashlight:'classic',badge:'none'}
+    loadout: {skin:'prisoner',head:'iron',cap:'none',glasses:'tactical',outfit:'tactical',gloves:'black',flashlight:'warm',badge:'none'},
+    inventory: [], interactionLocked:false, cameraMode:'thirdPerson'
   };
   const STAGES = {
     1:{name:'الزنزانة المغلقة',time:90,brief:'أنت مقيد في زنزانة. اعثر على المفتاح فوق الطاولة، ثم استخدم الرمز 417 لفتح لوحة الباب والهروب.',objective:'اعثر على المفتاح، ثم أدخل الرمز 417 وافتح باب الزنزانة.',intro:'افحص الزنزانة بهدوء. المفتاح قريب، لكن الرمز مخبأ في العلامات على الجدار.'},
@@ -35,6 +36,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
 
   let renderer, scene, camera, clock, raycaster, flashlight, flashlightTarget, viewModel, ambient, redLights=[], composer=null, bloomPass=null, postMode="off";
   let lobbyAvatar=null, avatarPointer=null, avatarLastX=0, avatarRotation=0, avatarParts={};
+  let playerTorchSpot=null, playerTorchTarget=null, playerTorchLens=null, playerTorchBody=null;
   let fpGloveMaterial=null, fpSleeveMaterial=null, fpTorchBodyMaterial=null, fpTorchHeadMaterial=null, fpTorchGripMaterial=null, fpLensMaterial=null, fpBadge=null, flashlightFill=null; 
   let tensionBeatSecond=-1;
 
@@ -49,7 +51,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(name!=='game'){$(name)?.classList.add('active');}
     const previous=state.screen;state.screen=name;
     if(name==='lobby'&&(previous==='game'||previous==='stageSelect')&&rendererReady){createRoom(0);if(lobbyAvatar)lobbyAvatar.visible=true;else buildLobbyAvatar();updateLoadoutUI();}
-    if(lobbyAvatar)lobbyAvatar.visible=name==='lobby';
+    if(lobbyAvatar){lobbyAvatar.visible=name==='lobby'||name==='game';if(name==='lobby'){lobbyAvatar.position.set(0,0,-1.45);if(avatarParts.plinth)avatarParts.plinth.visible=true;if(avatarParts.ring)avatarParts.ring.visible=true;}else if(name==='game'){if(avatarParts.plinth)avatarParts.plinth.visible=false;if(avatarParts.ring)avatarParts.ring.visible=false;}}
   }
   function saveProgress(){ try{localStorage.setItem(progressKey,JSON.stringify(state.progress));}catch{} }
   function saveSettings(){ try{localStorage.setItem(settingsKey,JSON.stringify(state.settings));}catch{} }
@@ -63,6 +65,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   const LOADOUT_NAMES = {
     skin:{prisoner:'THE PRISONER',operator:'FIELD OPERATIVE',mechanic:'MAINTENANCE CREW'},
     head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},
+    cap:{none:'NO CAP',cap:'TACTICAL CAP'},
+    glasses:{none:'NO GLASSES',tactical:'TACTICAL GOGGLES',clear:'CLEAR GLASSES'},
     outfit:{tactical:'TACTICAL VEST',work:'UTILITY SUIT',inmate:'INMATE UNIFORM'},
     gloves:{black:'BLACK LEATHER',brown:'WORN LEATHER',red:'RED EDITION'},
     flashlight:{classic:'STANDARD BEAM',red:'RED EMERGENCY',industrial:'HEAVY DUTY'},
@@ -125,25 +129,28 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(time)time.innerHTML=`${formatTime(STAGES[state.selectedStage]?.time||90)} <i>⌄</i>`;
   }
   function applyLoadoutToViewModel(){
-    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'classic';
+    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'warm';
     const gloveColors={black:0x252729,brown:0x765039,red:0x8c2529};
     const sleeveColors={tactical:0x171e1c,work:0x5f381d,inmate:0x39352f};
-    const bodyColors={classic:0x78807e,red:0x4d2428,industrial:0x4d5456};
-    const accentColors={classic:0xc3a56d,red:0xe33b3f,industrial:0xa9b0ae};
+    const bodyColors={classic:0x78807e,warm:0x78807e,ice:0x879298,red:0x4d2428,blue:0x254f8d,yellow:0x9a792c,industrial:0x4d5456};
+    const beamColors={classic:0xffe2bf,warm:0xffd6a2,ice:0xe7f5ff,red:0xff333d,blue:0x559bff,yellow:0xffd04d,industrial:0xdce8ef};
     if(fpGloveMaterial)fpGloveMaterial.color.setHex(gloveColors[g]||gloveColors.black);
     if(fpSleeveMaterial)fpSleeveMaterial.color.setHex(sleeveColors[out]||sleeveColors.tactical);
     if(fpTorchBodyMaterial)fpTorchBodyMaterial.color.setHex(bodyColors[light]||bodyColors.classic);
-    if(fpTorchHeadMaterial)fpTorchHeadMaterial.color.setHex(light==='red'?0x6c262b:light==='industrial'?0xa1a7a7:0x6d7472);
-    if(fpTorchGripMaterial)fpTorchGripMaterial.color.setHex(light==='red'?0x9b3035:light==='industrial'?0x737c7d:0x987f5d);
+    if(fpTorchHeadMaterial)fpTorchHeadMaterial.color.setHex(light==='red'?0x6c262b:light==='blue'?0x274d8b:light==='yellow'?0x9b7b30:light==='ice'?0xa1a7a7:0x6d7472);
+    if(fpTorchGripMaterial)fpTorchGripMaterial.color.setHex(light==='red'?0x9b3035:light==='blue'?0x355d92:light==='yellow'?0x947c42:0x987f5d);
     if(fpLensMaterial){
-      const color=light==='red'?0xff333d:light==='industrial'?0xdce8ef:0xffd58b;
+      const color=beamColors[light]||beamColors.warm;
       fpLensMaterial.color.setHex(color);fpLensMaterial.emissive.setHex(color);fpLensMaterial.emissiveIntensity=light==='red'?2.3:1.5;
     }
+    if(playerTorchBody)playerTorchBody.material.color.setHex(bodyColors[light]||bodyColors.warm);
+    if(playerTorchLens){const color=beamColors[light]||beamColors.warm;playerTorchLens.material.color.setHex(color);playerTorchLens.material.emissive.setHex(color);}
+    if(playerTorchSpot)playerTorchSpot.color.setHex(beamColors[light]||beamColors.warm);
     if(fpBadge)fpBadge.visible=state.loadout.badge!=='none';
   }
   function updateAvatarAppearance(){
     if(!lobbyAvatar||!avatarParts.body)return;
-    const skin=state.loadout.skin||'prisoner',head=state.loadout.head||'iron',outfit=state.loadout.outfit||'tactical',gloves=state.loadout.gloves||'black',badge=state.loadout.badge||'none';
+    const skin=state.loadout.skin||'prisoner',head=state.loadout.head||'iron',cap=state.loadout.cap||'none',glasses=state.loadout.glasses||'none',outfit=state.loadout.outfit||'tactical',gloves=state.loadout.gloves||'black',badge=state.loadout.badge||'none';
     const skinTone={prisoner:0x9a806a,operator:0x947763,mechanic:0xa98569};
     const bodyTone={prisoner:0x59584e,operator:0x24343a,mechanic:0x89552d};
     const vestTone={tactical:0x293631,work:0x9a602c,inmate:0x625b50};
@@ -156,6 +163,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     avatarParts.mask.visible=head!=='bare';
     avatarParts.mask.material.color.setHex(head==='iron'?0x929998:0x2a2927);
     avatarParts.maskEmblem.visible=head==='iron';
+    if(avatarParts.cap)avatarParts.cap.visible=cap==='cap';
+    if(avatarParts.goggles)avatarParts.goggles.visible=glasses!=='none';
+    if(avatarParts.goggleLenses)avatarParts.goggleLenses.forEach(m=>m.material.color.setHex(glasses==='clear'?0x8ca8ae:0x252e34));
     avatarParts.badge.visible=badge!=='none';
     avatarParts.badge.material.color.setHex(badge==='hazard'?0xe5b93b:0xb63a40);
     avatarParts.badgeSymbol.visible=badge!=='none';
@@ -172,7 +182,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     const vest=box(lobbyAvatar,0,1.18,.205,.62,.72,.075,vestMat);
     box(lobbyAvatar,0,.68,.205,.58,.12,.08,MAT.dark);
     const legs=[];
-    for(const x of [-.19,.19]){const leg=box(lobbyAvatar,x,.34,0,.25,.68,.31,makeMat(0x252729,.96));legs.push(leg);box(lobbyAvatar,x,.09,.045,.28,.16,.42,MAT.dark);}
+    for(const x of [-.19,.19]){const leg=box(lobbyAvatar,x,.34,0,.25,.68,.31,makeMat(0x252729,.96));legs.push(leg);box(lobbyAvatar,x,.09,-.035,.29,.16,.46,MAT.dark);box(lobbyAvatar,x,.44,.17,.24,.24,.07,makeMat(0x3b3b37,.85,.12));}
     const arms=[],gloves=[];
     for(const x of [-.48,.48]){
       const arm=cylinder(lobbyAvatar,x,1.18,0,.105,.12,.78,vestMat,14,[0,0,x<0?-.12:.12]);arms.push(arm);
@@ -181,14 +191,29 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     const head=sphere(lobbyAvatar,0,2.02,0,.25,skinMat);head.scale.set(.86,1.12,.9);
     const mask=box(lobbyAvatar,0,1.99,.205,.33,.19,.055,ironMat);
     const maskEmblem=sphere(lobbyAvatar,0,2.0,.245,.045,makeMat(0x24282a,.7,.3));
-    const cap=cylinder(lobbyAvatar,0,2.27,0,.26,.27,.09,MAT.dark,18);
+    const cap=cylinder(lobbyAvatar,0,2.27,0,.26,.27,.09,makeMat(0x222729,.78,.12),24);
+    const capBrim=box(lobbyAvatar,0,2.24,.17,.34,.045,.23,MAT.dark);
+    const goggles=new THREE.Group();lobbyAvatar.add(goggles);const goggleLenses=[];
+    const goggleMat=makeMat(0x202729,.34,.74),lensMat=makeMat(0x293a40,.18,.28);
+    for(const x of [-.105,.105]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.085,.014,8,24),goggleMat);rim.position.set(x,2.045,.245);goggles.add(rim);const lens=sphere(goggles,x,2.045,.242,.073,lensMat);lens.scale.set(1,1,.18);goggleLenses.push(lens);}
+    box(goggles,0,2.045,.245,.08,.025,.025,goggleMat);box(goggles,0,2.05,-.01,.42,.045,.035,goggleMat);
     const badge=box(lobbyAvatar,.22,1.38,.252,.13,.16,.045,badgeMat);
     const badgeSymbol=box(lobbyAvatar,.22,1.38,.28,.065,.07,.02,makeMat(0xe9ddc8,.5,.2));
     const plinth=cylinder(lobbyAvatar,0,.03,0,.72,.78,.14,makeMat(0x383a3b,.46,.72),36);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,8,48),makeMat(0xb28758,.38,.66));ring.rotation.x=Math.PI/2;ring.position.y=.11;lobbyAvatar.add(ring);
+    box(lobbyAvatar,0,.78,.205,.61,.105,.10,makeMat(0x171a19,.82,.25));
+    for(const x of [-.22,-.08,.08,.22])box(lobbyAvatar,x,.78,.27,.07,.13,.06,makeMat(0x55504a,.54,.66));
+    const flashlightRig=new THREE.Group();flashlightRig.position.set(.51,.83,-.23);lobbyAvatar.add(flashlightRig);
+    const torchMat=makeMat(0x687174,.48,.82),torchGripMat=makeMat(0x252a2c,.88,.18);
+    playerTorchBody=cylinder(flashlightRig,0,0,-.18,.052,.056,.42,torchMat,22,[Math.PI/2,0,0]);
+    cylinder(flashlightRig,0,0,-.01,.058,.058,.15,torchGripMat,18,[Math.PI/2,0,0]);cylinder(flashlightRig,0,0,-.40,.09,.065,.12,torchMat,24,[Math.PI/2,0,0]);
+    playerTorchLens=new THREE.Mesh(new THREE.CircleGeometry(.066,24),new THREE.MeshStandardMaterial({color:0xffd6a2,emissive:0xffd6a2,emissiveIntensity:1.8,metalness:.05,roughness:.2}));playerTorchLens.position.set(0,0,-.466);flashlightRig.add(playerTorchLens);
+    const torchRings=new THREE.Mesh(new THREE.TorusGeometry(.073,.009,8,24),torchMat);torchRings.position.set(0,0,-.466);flashlightRig.add(torchRings);
+    playerTorchTarget=new THREE.Object3D();playerTorchTarget.position.set(.51,.83,-5.2);lobbyAvatar.add(playerTorchTarget);
+    playerTorchSpot=new THREE.SpotLight(0xffd6a2,38,28,Math.PI/7,.42,1.25);playerTorchSpot.position.set(.51,.83,-.42);playerTorchSpot.castShadow=true;playerTorchSpot.shadow.mapSize.set(1024,1024);playerTorchSpot.target=playerTorchTarget;lobbyAvatar.add(playerTorchSpot);
     const accent= new THREE.PointLight(0xb78658,2.8,5,1.8);accent.position.set(0,2.5,.8);lobbyAvatar.add(accent);
     const topLight=new THREE.SpotLight(0xc6d1d7,22,10,Math.PI/4,.45,1.4);topLight.position.set(1.7,4.6,2.2);topLight.target.position.set(0,1.15,-1.45);scene.add(topLight);scene.add(topLight.target);
-    avatarParts={body,vest,arms,gloves,head,mask,maskEmblem,badge,badgeSymbol};
+    avatarParts={body,vest,arms,gloves,legs,head,mask,maskEmblem,cap,capBrim,goggles,goggleLenses,badge,badgeSymbol,plinth,ring,flashlightRig};
     updateAvatarAppearance();
   }
   function updateSelectedStage(stage){
@@ -434,10 +459,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   }
   function setQuality(level){
     state.settings.quality=level;
-    const ratio=level==='low'?.78:level==='high'?Math.min(window.devicePixelRatio||1,1.28):Math.min(window.devicePixelRatio||1,1.05);
+    const ratio=level==='low'?.78:level==='high'?Math.min(window.devicePixelRatio||1,2):Math.min(window.devicePixelRatio||1,1.25);
     renderer?.setPixelRatio(ratio);
-    if(scene)scene.fog.density=level==='low'?.034:level==='high'?.014:.021;
-    if(renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=level==='high'?1.34:1.24;}
+    if(scene)scene.fog.density=level==='low'?.034:level==='high'?.021:.026;
+    if(renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=level==='high'?1.48:1.22;renderer.shadowMap.enabled=level!=='low';}
     if(level==='high'){if(postMode==='off')enableBloom();}else if(composer){composer.dispose();composer=null;bloomPass=null;postMode='off';}
   }
 
@@ -452,23 +477,35 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(canMove(player.x+dx,player.z))player.x+=dx;
     if(canMove(player.x,player.z+dz))player.z+=dz;
   }
-  function updateCamera(t){camera.position.set(player.x,1.63+(moving?Math.sin(t*11)*.026:Math.sin(t*1.2)*.006),player.z);camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;viewModel.position.y=-.40+(moving?Math.sin(t*11)*.012:0);viewModel.rotation.z=-.08+(moving?Math.sin(t*11)*.018:0);viewModel.visible=state.flashlight;const charge=Math.max(0,Math.min(1,state.battery/100));flashlight.intensity=state.flashlight?(13+35*charge):0;if(flashlightFill)flashlightFill.intensity=state.flashlight?(.35+1.85*charge):0;}
+  function updateCamera(t){
+    const breathing=moving?Math.sin(t*9)*.018:Math.sin(t*1.45)*.012;
+    const distance=state.cameraMode==='thirdPerson'?4.0:0;
+    camera.position.set(player.x+Math.sin(state.yaw)*distance,2.25+breathing-state.pitch*1.15,player.z+Math.cos(state.yaw)*distance);
+    if(state.cameraMode==='thirdPerson')camera.lookAt(player.x,1.22+state.pitch*.65,player.z-.10);else{camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;}
+    viewModel.visible=false;const charge=Math.max(0,Math.min(1,state.battery/100));flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
+    if(playerTorchSpot)playerTorchSpot.intensity=state.flashlight?(7+38*charge):0;
+    if(playerTorchLens)playerTorchLens.material.emissiveIntensity=state.flashlight?(.25+1.55*charge):0;
+    if(lobbyAvatar){lobbyAvatar.visible=true;lobbyAvatar.position.set(player.x,0,player.z);lobbyAvatar.rotation.y=state.yaw;
+      const idle=Math.sin(t*2.15)*.018+(moving?Math.sin(t*10)*.02:0);avatarParts.body.position.y=1.12+idle;avatarParts.vest.position.y=1.18+idle;avatarParts.head.position.y=2.02+idle;avatarParts.mask.position.y=1.99+idle;avatarParts.maskEmblem.position.y=2.0+idle;
+      avatarParts.arms.forEach((m,i)=>{m.rotation.x=moving?Math.sin(t*10+i*Math.PI)*.12:Math.sin(t*1.7+i)*.025;});avatarParts.legs.forEach((m,i)=>{m.rotation.x=moving?Math.sin(t*10+i*Math.PI)*.22:0;});
+    }
+  }
   function lookAtTarget(){
     if(state.screen!=='game'||state.phase!=='playing')return;
     raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(interactables,true);let found=null;
     for(const hit of hits){let o=hit.object;while(o&& !o.userData.action)o=o.parent;if(o&&hit.distance<=(o.userData.range||3.5)){found=o;break;}}
     state.target=found;$('interact').classList.toggle('show',!!found);$('interact').textContent=found?found.userData.interactLabel:'تفاعل';
   }
-  function doInteract(){if(!state.target){toast('وجّه النظر نحو شيء يمكنك التفاعل معه');return;}const action=state.target.userData.action;action();sfx(250,.07,'square',.12);}
+  function doInteract(){if(state.interactionLocked||state.phase!=='playing')return;if(!state.target){toast('وجّه النظر نحو شيء يمكنك التفاعل معه');return;}state.interactionLocked=true;const action=state.target.userData.action;try{action();sfx(250,.07,'square',.12);}finally{setTimeout(()=>{state.interactionLocked=false;},260);}}
 
   function stageBrief(stage){
     if(Number(stage)>(Number(state.progress.unlocked)||1)){toast('هذا الاختبار لم يُفتح بعد');return;}
     if(lobbyAvatar)lobbyAvatar.visible=false;
     document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
     state.screen='game';
-    state.stage=stage;state.seconds=STAGES[stage].time;state.initialSeconds=state.seconds;state.stageData={hasKey:false,codeOK:false,levers:[],leversDone:false,fuses:[false,false,false],power:false,finalOK:false};
+    state.stage=stage;state.seconds=STAGES[stage].time;state.initialSeconds=state.seconds;state.stageData={hasKey:false,codeOK:false,clues:[],levers:[],leversDone:false,fuses:[false,false,false],power:false,finalOK:false};state.inventory=[];updateInventoryUI();
     player={x:0,z:3.6};state.yaw=0;state.pitch=0;state.battery=100;state.flashlight=true;state.phase='brief';tensionBeatSecond=-1;applyLoadoutToViewModel();
-    createRoom(stage);$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');
+    createRoom(stage);if(lobbyAvatar){lobbyAvatar.visible=true;lobbyAvatar.position.set(player.x,0,player.z);if(avatarParts.plinth)avatarParts.plinth.visible=false;if(avatarParts.ring)avatarParts.ring.visible=false;}$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');
     $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel"><div class="eyebrow">STAGE ${stage} BRIEFING</div><h2>${STAGES[stage].name}</h2><p>${STAGES[stage].brief}</p><p class="hint">سيبدأ المؤقت بعد التسجيل والعد التنازلي.</p><div class="modal-actions"><button id="briefStart" class="btn primary">استمع وابدأ الاختبار</button><button id="briefBack" class="btn secondary">العودة للقائمة</button></div></div>`;
     $('gameUI').classList.add('active');
     $('briefStart').onclick=async()=>{initAudio();$('briefStart').disabled=true;$('briefStart').textContent='جارٍ تشغيل التسجيل…';await speak(STAGES[stage].intro);$('modalRoot').classList.remove('active');startCountdown();};
@@ -501,6 +538,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   }
   function loseStage(){cancelTimers();state.phase='lost';sfx(65,.75,'sawtooth');$('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel" style="text-align:center"><div class="eyebrow">TIME EXPIRED</div><h2 style="font:54px Impact;color:#c42c32;letter-spacing:4px">GAME OVER</h2><p>انتهى الوقت قبل إكمال الاختبار.</p><div class="modal-actions"><button id="retryStage" class="btn primary">إعادة المرحلة</button><button id="loseLobby" class="btn secondary">العودة إلى اللوبي</button></div></div>`;$('retryStage').onclick=()=>{$('modalRoot').classList.remove('active');stageBrief(state.stage);};$('loseLobby').onclick=()=>{$('modalRoot').classList.remove('active');$('gameUI').classList.remove('active');showScreen('lobby');};}
   function updateHUD(){ $('timer').textContent=formatTime(state.seconds);$('timer').classList.toggle('urgent',state.seconds<=15);$('batteryText').textContent=`${Math.ceil(state.battery)}%`;$('batteryFill').style.width=`${state.battery}%`; }
+  function updateInventoryUI(){const el=$('inventory');if(el)el.textContent=state.inventory.length?'المخزون: '+state.inventory.join(' · '):'المخزون: فارغ';}
   function formatTime(s){const n=Math.max(0,Math.ceil(s));return `${String(Math.floor(n/60)).padStart(2,'0')}:${String(n%60).padStart(2,'0')}`;}
 
   function fillStageCards(){const grid=$('stageGrid');grid.innerHTML='';for(let i=1;i<=4;i++){const card=document.createElement('button');const unlocked=i<=(state.progress.unlocked||1);card.className='stage-card'+(unlocked?'':' locked')+(state.selectedStage===i?' selected-stage':'');card.disabled=!unlocked;card.innerHTML=`<strong>${i}. ${STAGES[i].name}</strong><small>${formatTime(STAGES[i].time)} · ${unlocked?'متاح للاختيار':'مقفل 🔒'}</small>`;card.onclick=()=>{updateSelectedStage(i);showScreen('lobby');};grid.appendChild(card);}}
@@ -578,7 +616,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     }
     if(camera){
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
-      else{camera.position.set(0,1.68,3.6);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible)lobbyAvatar.rotation.y=avatarRotation;}}
+      else{camera.position.set(0,1.68,3.6);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;if(playerTorchSpot)playerTorchSpot.intensity=state.screen==='lobby'?22:0;if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible){lobbyAvatar.rotation.y=avatarRotation;const idle=Math.sin(now*.0021)*.018;avatarParts.body.position.y=1.12+idle;avatarParts.vest.position.y=1.18+idle;avatarParts.head.position.y=2.02+idle;}}}
       for(const l of redLights)l.light.intensity=4.4+Math.sin(now*.003+l.phase)*.48;
     }
     if(scene&&renderer){try{if(composer)composer.render();else renderer.render(scene,camera);}catch(err){console.error('Render error',err);}}
