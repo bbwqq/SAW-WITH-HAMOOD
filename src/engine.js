@@ -79,7 +79,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       if(!lobbyAvatar)buildLobbyAvatar();
       updateLoadoutUI();
     }
-    if(lobbyAvatar){lobbyAvatar.visible=name==='lobby';if(name==='lobby'){lobbyAvatar.position.set(0,0,-1.45);if(lobbyRig?.parts?.plinth)lobbyRig.parts.plinth.visible=true;if(lobbyRig?.parts?.ring)lobbyRig.parts.ring.visible=true;}}
+    if(lobbyAvatar){lobbyAvatar.visible=name==='lobby';if(name==='lobby'){lobbyAvatar.position.set(.65,0,.55);if(lobbyRig?.parts?.plinth)lobbyRig.parts.plinth.visible=true;if(lobbyRig?.parts?.ring)lobbyRig.parts.ring.visible=true;}}
     if(gameAvatar)gameAvatar.visible=name==='game';
   }
   function saveProgress(){ try{localStorage.setItem(progressKey,JSON.stringify(state.progress));}catch{} }
@@ -462,9 +462,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   }
   function buildLobbyAvatar(){
     if(lobbyAvatar)scene.remove(lobbyAvatar);
-    lobbyRig=createHumanoidRig();lobbyAvatar=lobbyRig.group;lobbyAvatar.position.set(0,0,-1.45);scene.add(lobbyAvatar);
+    lobbyRig=createHumanoidRig();lobbyAvatar=lobbyRig.group;lobbyAvatar.position.set(.65,0,.55);scene.add(lobbyAvatar);
     avatarParts=lobbyRig.parts;playerTorchSpot=lobbyRig.parts.flashlightSpot;playerTorchTarget=lobbyRig.parts.flashlightTarget;playerTorchLens=lobbyRig.parts.torchLens;playerTorchBody=lobbyRig.parts.torchBody;applyRigLoadout(lobbyRig);
-    document.body.dataset.lobbyAvatar='ready';document.body.dataset.lobbyCharacter='loading';
+    document.body.dataset.lobbyAvatar='ready';document.body.dataset.lobbyCharacter='loading';document.body.dataset.lobbyCharacterZ=lobbyAvatar.position.z.toFixed(2);
     loadExternalCharacter(lobbyRig,state.loadout.skin,'lobby');
   }
   function buildGameAvatar(){
@@ -737,11 +737,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       const redFill=new THREE.PointLight(0xff2635,1.65,17,1.55);redFill.position.set(0,3.8,-2.5);scene.add(redFill);
       // A separate showroom lighting rig keeps the outfit readable without washing out dark stages.
       prepKeyLight=new THREE.SpotLight(0xe9dbc8,0,12,Math.PI/4,.56,1.25);
-      prepKeyLight.position.set(1.8,4.4,1.15);prepKeyLight.castShadow=true;prepKeyLight.shadow.mapSize.set(768,768);
-      prepKeyTarget=new THREE.Object3D();prepKeyTarget.position.set(0,1.22,-1.45);
+      prepKeyLight.position.set(2.25,4.65,2.85);prepKeyLight.castShadow=true;prepKeyLight.shadow.mapSize.set(768,768);
+      prepKeyTarget=new THREE.Object3D();prepKeyTarget.position.set(.65,1.2,.55);
       scene.add(prepKeyLight,prepKeyTarget);prepKeyLight.target=prepKeyTarget;
       prepRimLight=new THREE.PointLight(0x9bb7d4,0,7,1.65);
-      prepRimLight.position.set(-1.75,2.55,-1.8);scene.add(prepRimLight);
+      prepRimLight.position.set(-1.35,2.55,-.65);scene.add(prepRimLight);
       flashlight=new THREE.SpotLight(0xfff0d7,48,32,Math.PI/6,.42,1.15);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.25;flashlight.shadow.camera.far=32;flashlight.shadow.bias=-.00012;
       flashlightTarget=new THREE.Object3D();flashlightTarget.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlightTarget);flashlight.target=flashlightTarget;
       flashlightFill=new THREE.PointLight(0xffe2bf,2.2,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
@@ -971,7 +971,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(camera){
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
       else{
-        camera.position.set(0,1.68,2.60);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;
+        camera.position.set(.65+Math.sin(now*.00022)*.015,1.70,4.25);camera.lookAt(.65,1.18,.55);
         if(prepKeyLight)prepKeyLight.intensity=state.screen==='lobby'?48:0;
         if(prepRimLight)prepRimLight.intensity=state.screen==='lobby'?7.5:0;
         viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
