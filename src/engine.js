@@ -390,6 +390,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     }catch(error){
       if(rig.externalLoadToken!==token)return;
       console.warn('High-detail character unavailable; using procedural fallback:',error);
+      document.body.dataset[kind+'CharacterError']=String(error?.message||error||'unknown').slice(0,240);
       document.body.dataset[kind+'Character']='fallback';
     }
   }
