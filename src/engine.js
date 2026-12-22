@@ -86,8 +86,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       for(let i=0;i<34;i++){c.strokeStyle='rgba(27,24,22,.24)';c.lineWidth=.7+Math.random()*2;c.beginPath();let x=Math.random()*768,y=Math.random()*768;c.moveTo(x,y);for(let j=0;j<6;j++){x+=(Math.random()-.5)*65;y+=(Math.random()-.5)*65;c.lineTo(x,y);}c.stroke();}
       for(let i=0;i<36;i++){const x=Math.random()*768;c.fillStyle='rgba(20,17,15,.08)';c.fillRect(x,0,2+Math.random()*10,768);}
     }else if(kind==='rust'){
-      const g=c.createLinearGradient(0,0,768,768);g.addColorStop(0,'#51433b');g.addColorStop(.42,'#342b27');g.addColorStop(1,'#1d2021');c.fillStyle=g;c.fillRect(0,0,768,768);
-      for(let i=0;i<9500;i++){const r=65+Math.random()*155;const alpha=.05+Math.random()*.3;c.fillStyle=`rgba(${r|0},${(r*.43)|0},${(r*.22)|0},${alpha})`;c.beginPath();c.ellipse(Math.random()*768,Math.random()*768,2+Math.random()*18,2+Math.random()*11,Math.random(),0,Math.PI*2);c.fill();}
+      const g=c.createLinearGradient(0,0,768,768);g.addColorStop(0,'#515452');g.addColorStop(.42,'#383632');g.addColorStop(1,'#242a2b');c.fillStyle=g;c.fillRect(0,0,768,768);
+      for(let i=0;i<9500;i++){const r=82+Math.random()*115;const alpha=.05+Math.random()*.25;c.fillStyle=`rgba(${r|0},${(r*.58)|0},${(r*.38)|0},${alpha})`;c.beginPath();c.ellipse(Math.random()*768,Math.random()*768,2+Math.random()*18,2+Math.random()*11,Math.random(),0,Math.PI*2);c.fill();}
       for(let i=0;i<140;i++){c.strokeStyle=`rgba(190,145,105,${.08+Math.random()*.2})`;c.lineWidth=.5+Math.random()*2;c.beginPath();const x=Math.random()*768,y=Math.random()*768;c.moveTo(x,y);c.lineTo(x+(Math.random()-.5)*40,y+12+Math.random()*70);c.stroke();}
       for(let i=0;i<90;i++){c.fillStyle='rgba(8,10,11,.16)';c.fillRect(Math.random()*768,Math.random()*768,1+Math.random()*7,8+Math.random()*50);}
     }else{
@@ -104,7 +104,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   const concreteTex=canvasTexture('concrete'),rustTex=canvasTexture('rust'),metalTex=canvasTexture('metal');
   const concreteNormal=canvasTexture('concrete','normal'),concreteRough=canvasTexture('concrete','roughness'),metalNormal=canvasTexture('metal','normal'),metalRough=canvasTexture('metal','roughness');
   function pbr(name,color,roughness,metalness,map,normalMap,roughnessMap){const m=new THREE.MeshStandardMaterial({color,roughness,metalness,map,normalMap,roughnessMap});return m;}
-  const MAT={wall:pbr('wall','#c4b8a8',.96,0,concreteTex,concreteNormal,concreteRough),floor:pbr('floor','#8b8378',.93,0,concreteTex,concreteNormal,concreteRough),metal:pbr('metal','#a0a2a0',.52,.82,metalTex,metalNormal,metalRough),rust:pbr('rust','#a66c4c',.76,.28,rustTex,metalNormal,concreteRough),dark:material('dark','#242629',.86,.35),red:material('red','#a51a23',.48,.25),yellow:material('yellow','#e7bf52',.58,.12),skin:material('skin','#a47d68',.82),cloth:material('cloth','#29292a',.94),glass:new THREE.MeshPhysicalMaterial({color:0x9bb0b4,metalness:.08,roughness:.18,transparent:true,opacity:.34,side:THREE.DoubleSide}),white:material('white','#d8d1c4',.82)};
+  const MAT={wall:pbr('wall','#c4b8a8',.96,0,concreteTex,concreteNormal,concreteRough),floor:pbr('floor','#8b8378',.93,0,concreteTex,concreteNormal,concreteRough),metal:pbr('metal','#a0a2a0',.52,.82,metalTex,metalNormal,metalRough),rust:pbr('rust','#75665d',.82,.46,rustTex,metalNormal,concreteRough),dark:material('dark','#242629',.86,.35),red:material('red','#a51a23',.48,.25),yellow:material('yellow','#e7bf52',.58,.12),skin:material('skin','#a47d68',.82),cloth:material('cloth','#29292a',.94),glass:new THREE.MeshPhysicalMaterial({color:0x9bb0b4,metalness:.08,roughness:.18,transparent:true,opacity:.34,side:THREE.DoubleSide}),white:material('white','#d8d1c4',.82)};
   function box(parent,x,y,z,w,h,d,mat,opts={}){const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);mesh.position.set(x,y,z);mesh.castShadow=true;mesh.receiveShadow=true;if(opts.name)mesh.name=opts.name;if(opts.userData)Object.assign(mesh.userData,opts.userData);parent.add(mesh);return mesh;}
   function cylinder(parent,x,y,z,r1,r2,h,mat,segments=16,rotation=null){const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),mat);mesh.position.set(x,y,z);if(rotation)mesh.rotation.set(...rotation);parent.add(mesh);return mesh;}
   function sphere(parent,x,y,z,r,mat){const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),mat);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
@@ -171,6 +171,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     clearWorld();worldGroup=new THREE.Group();scene.add(worldGroup);
     // Ground, rough concrete shell and reinforced ceiling.
     const floor=new THREE.Mesh(new THREE.PlaneGeometry(12,11),MAT.floor);floor.rotation.x=-Math.PI/2;floor.position.set(0,0,0);worldGroup.add(floor);
+    // Full concrete back wall closes the cell and gives the lights a surface to reveal.
+    box(worldGroup,0,2.22,-5.72,12,4.48,.42,MAT.wall);
     box(worldGroup,0,2.2,-5.55,12,.38,.45,MAT.wall);box(worldGroup,-6,2.2,0,.42,4.8,11,MAT.wall);box(worldGroup,6,2.2,0,.42,4.8,11,MAT.wall);box(worldGroup,0,4.55,0,12,.35,11,MAT.dark);
     // Wall seams / floor drain details.
     for(let x=-5;x<=5;x+=1.25){box(worldGroup,x,2.2,-5.31,.025,4.0,.012,MAT.dark);}
@@ -236,13 +238,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       const fillLight=new THREE.DirectionalLight(0x9aabbc,1.05);fillLight.position.set(-3,7,4);scene.add(fillLight);
       const warmFill=new THREE.PointLight(0xffbd82,4.3,17,1.55);warmFill.position.set(0,3.4,-3.6);scene.add(warmFill);
       const redFill=new THREE.PointLight(0xff2635,3.1,17,1.55);redFill.position.set(0,3.8,-2.5);scene.add(redFill);
-      flashlight=new THREE.SpotLight(0xffe8c5,58,30,Math.PI/6,.42,1.15);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.25;flashlight.shadow.camera.far=32;flashlight.shadow.bias=-.00012;
+      flashlight=new THREE.SpotLight(0xffe8c5,36,30,Math.PI/6,.42,1.15);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.25;flashlight.shadow.camera.far=32;flashlight.shadow.bias=-.00012;
       flashlightTarget=new THREE.Object3D();flashlightTarget.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlightTarget);flashlight.target=flashlightTarget;
-      const flashlightFill=new THREE.PointLight(0xffd6a2,3.2,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
+      const flashlightFill=new THREE.PointLight(0xffd6a2,1.6,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
       // Detailed first-person flashlight and gloved hand.
-      viewModel=new THREE.Group();viewModel.position.set(-.43,-.40,-.78);viewModel.rotation.set(.08,-.16,-.08);camera.add(viewModel);
-      const gloveMat= new THREE.MeshStandardMaterial({color:0x827365,roughness:.88});
-      const sleeveMat=new THREE.MeshStandardMaterial({color:0x202326,roughness:.96});
+      viewModel=new THREE.Group();viewModel.position.set(-.37,-.49,-.78);viewModel.rotation.set(.08,-.16,-.08);viewModel.scale.setScalar(.78);camera.add(viewModel);
+      const gloveMat= new THREE.MeshStandardMaterial({color:0x4b4038,roughness:.92});
+      const sleeveMat=new THREE.MeshStandardMaterial({color:0x151719,roughness:.97});
       const cuff=box(viewModel,.04,-.08,.05,.30,.22,.38,sleeveMat);cuff.rotation.z=-.18;
       const wrist=cylinder(viewModel,-.01,.00,-.14,.105,.12,.28,gloveMat,18,[0,0,Math.PI/2]);
       const palm=sphere(viewModel,-.01,.015,-.29,.145,gloveMat);palm.scale.set(1.15,.7,1.28);
@@ -251,7 +253,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       const torchBody=cylinder(viewModel,-.055,.045,-.62,.067,.074,.48,MAT.dark,20,[Math.PI/2,0,0]);
       const torchGrip=cylinder(viewModel,-.055,.045,-.44,.072,.072,.19,MAT.metal,20,[Math.PI/2,0,0]);
       const torchHead=cylinder(viewModel,-.055,.045,-.86,.12,.085,.15,MAT.metal,24,[Math.PI/2,0,0]);
-      const lensMat=new THREE.MeshStandardMaterial({color:0xe2d4a4,emissive:0xffd58b,emissiveIntensity:2.5,roughness:.18,metalness:.05});
+      const lensMat=new THREE.MeshStandardMaterial({color:0xe2d4a4,emissive:0xffd58b,emissiveIntensity:1.4,roughness:.18,metalness:.05});
       const lens=cylinder(viewModel,-.055,.045,-.95,.093,.093,.035,lensMat,24,[Math.PI/2,0,0]);
       for(let i=0;i<2;i++)cylinder(viewModel,-.055,.045,-.73+i*.08,.081,.081,.018,MAT.yellow,20,[Math.PI/2,0,0]);
       clock=new THREE.Clock();raycaster=new THREE.Raycaster();resizeRenderer();
@@ -292,7 +294,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(canMove(player.x+dx,player.z))player.x+=dx;
     if(canMove(player.x,player.z+dz))player.z+=dz;
   }
-  function updateCamera(t){camera.position.set(player.x,1.63+(moving?Math.sin(t*11)*.026:Math.sin(t*1.2)*.006),player.z);camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;viewModel.position.y=-.40+(moving?Math.sin(t*11)*.012:0);viewModel.rotation.z=-.08+(moving?Math.sin(t*11)*.018:0);viewModel.visible=state.flashlight;flashlight.intensity=state.flashlight?58:0;}
+  function updateCamera(t){camera.position.set(player.x,1.63+(moving?Math.sin(t*11)*.026:Math.sin(t*1.2)*.006),player.z);camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;viewModel.position.y=-.40+(moving?Math.sin(t*11)*.012:0);viewModel.rotation.z=-.08+(moving?Math.sin(t*11)*.018:0);viewModel.visible=state.flashlight;flashlight.intensity=state.flashlight?36:0;}
   function lookAtTarget(){
     if(state.screen!=='game'||state.phase!=='playing')return;
     raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(interactables,true);let found=null;
