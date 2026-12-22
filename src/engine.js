@@ -9,7 +9,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     battery: 100, flashlight: true, paused: false, target: null, toastTimer: 0,
     stageData: {}, codeOne: '', codeThree: '', countdownTimer: null, countdownInterval: null,
     settings: {music:22,sfx:82,voice:85,sensitivity:65,quality:'high'},
-    progress: {unlocked:1,completed:[],codeOne:'',codeThree:''}
+    progress: {unlocked:1,completed:[],codeOne:'',codeThree:''},
+    selectedStage: 1,
+    loadout: {skin:'prisoner',head:'iron',outfit:'tactical',gloves:'black',flashlight:'classic',badge:'none'}
   };
   const STAGES = {
     1:{name:'الزنزانة المغلقة',time:90,brief:'أنت مقيد في زنزانة. اعثر على المفتاح فوق الطاولة، ثم استخدم الرمز 417 لفتح لوحة الباب والهروب.',objective:'اعثر على المفتاح، ثم أدخل الرمز 417 وافتح باب الزنزانة.',intro:'افحص الزنزانة بهدوء. المفتاح قريب، لكن الرمز مخبأ في العلامات على الجدار.'},
@@ -19,12 +21,20 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   };
   const progressKey = 'saw_with_hamood_progress_v2';
   const settingsKey = 'saw_with_hamood_settings_v2';
+  const loadoutKey = 'saw_with_hamood_loadout_v1';
+  const selectedStageKey = 'saw_with_hamood_selected_stage_v1';
   try { Object.assign(state.progress, JSON.parse(localStorage.getItem(progressKey) || '{}')); } catch {}
   try { Object.assign(state.settings, JSON.parse(localStorage.getItem(settingsKey) || '{}')); } catch {}
+  try { Object.assign(state.loadout, JSON.parse(localStorage.getItem(loadoutKey) || '{}')); } catch {}
+  try { state.selectedStage = Math.max(1, Math.min(4, Number(localStorage.getItem(selectedStageKey)) || 1)); } catch { state.selectedStage = 1; }
   if (state.settings.quality !== 'low') state.settings.quality = 'high';
   state.unlocked = Math.max(1,Math.min(4,Number(state.progress.unlocked)||1));
 
   let renderer, scene, camera, clock, raycaster, flashlight, flashlightTarget, viewModel, ambient, redLights=[], composer=null, bloomPass=null, postMode="off";
+  let lobbyAvatar=null, avatarPointer=null, avatarLastX=0, avatarRotation=0, avatarParts={};
+  let fpGloveMaterial=null, fpSleeveMaterial=null, fpTorchBodyMaterial=null, fpTorchHeadMaterial=null, fpTorchGripMaterial=null, fpLensMaterial=null, fpBadge=null, flashlightFill=null; 
+  let tensionBeatSecond=-1;
+
   let colliders=[], interactables=[], stageObjects=[], worldGroup=null, player={x:0,z:3.6}, rendererReady=false;
   let audioCtx=null, masterGain=null, musicGain=null, sfxGain=null, oscillator=null, voiceActive=false;
   let mobilePointer=null, lookPointer=null, joyOrigin={x:0,y:0}, lookLast={x:0,y:0}, moving=false;
@@ -43,6 +53,131 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function updateSettingsUI(){
     $('musicLevel').value=state.settings.music;$('sfxLevel').value=state.settings.sfx;$('voiceLevel').value=state.settings.voice;
     $('sensitivity').value=state.settings.sensitivity;$('quality').value=state.settings.quality;
+  }
+
+  const LOADOUT_NAMES = {
+    skin:{prisoner:'THE PRISONER',operator:'FIELD OPERATIVE',mechanic:'MAINTENANCE CREW'},
+    head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},
+    outfit:{tactical:'TACTICAL VEST',work:'UTILITY SUIT',inmate:'INMATE UNIFORM'},
+    gloves:{black:'BLACK LEATHER',brown:'WORN LEATHER',red:'RED EDITION'},
+    flashlight:{classic:'STANDARD BEAM',red:'RED EMERGENCY',industrial:'HEAVY DUTY'},
+    badge:{none:'NO BADGE',saw:'TEST FACILITY',hazard:'HAZARD MARK'}
+  };
+  const LOADOUT_COLORS = {
+    skin:{prisoner:'#81786a',operator:'#273b43',mechanic:'#98602e'},
+    outfit:{tactical:'#283330',work:'#8b5429',inmate:'#5a554c'},
+    gloves:{black:'#252729',brown:'#765039',red:'#8c2529'}
+  };
+  function saveLoadout(){
+    try{localStorage.setItem(loadoutKey,JSON.stringify(state.loadout));}catch{}
+  }
+  function loadoutSound(){
+    initAudio();
+    sfx(410,.055,'square',.16);
+    setTimeout(()=>sfx(118,.11,'sawtooth',.13),38);
+  }
+  function flashWardrobe(message='تم تجهيز العنصر'){
+    const el=$('wardrobeToast');if(!el)return;
+    el.textContent=message;el.classList.remove('show');void el.offsetWidth;el.classList.add('show');
+    clearTimeout(state.wardrobeToastTimer);
+    state.wardrobeToastTimer=setTimeout(()=>el.classList.remove('show'),1200);
+  }
+  function selectWardrobeTab(tab){
+    document.querySelectorAll('.wardrobe-tab').forEach(el=>el.classList.toggle('active',el.dataset.tab===tab));
+    document.querySelectorAll('.wardrobe-category').forEach(el=>el.classList.toggle('active',el.dataset.category===tab));
+  }
+  function updateLoadoutUI(){
+    document.querySelectorAll('.wardrobe-item[data-slot]').forEach(el=>{
+      el.classList.toggle('active',state.loadout[el.dataset.slot]===el.dataset.value);
+    });
+    const name=$('avatarLoadoutName');if(name)name.textContent=LOADOUT_NAMES.skin[state.loadout.skin]||'FIELD OPERATIVE';
+    const total=state.progress.completed?.length||0;
+    $('playerCompleted') && ($('playerCompleted').textContent=`${total}/4`);
+    $('playerUnlocked') && ($('playerUnlocked').textContent=String(state.progress.unlocked||1).padStart(2,'0'));
+    $('playerScrap') && ($('playerScrap').textContent=String(total*25).padStart(2,'0'));
+    document.querySelectorAll('.achievement-card').forEach(el=>{
+      const stage=Number(el.dataset.achievement);
+      el.classList.toggle('unlocked',(state.progress.completed||[]).includes(stage));
+    });
+    const title=$('selectedTestTitle'),time=$('selectedTestTime');
+    if(title)title.textContent=STAGES[state.selectedStage]?.name||STAGES[1].name;
+    if(time)time.innerHTML=`${formatTime(STAGES[state.selectedStage]?.time||90)} <i>⌄</i>`;
+  }
+  function applyLoadoutToViewModel(){
+    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'classic';
+    const gloveColors={black:0x252729,brown:0x765039,red:0x8c2529};
+    const sleeveColors={tactical:0x171e1c,work:0x5f381d,inmate:0x39352f};
+    const bodyColors={classic:0x78807e,red:0x4d2428,industrial:0x4d5456};
+    const accentColors={classic:0xc3a56d,red:0xe33b3f,industrial:0xa9b0ae};
+    if(fpGloveMaterial)fpGloveMaterial.color.setHex(gloveColors[g]||gloveColors.black);
+    if(fpSleeveMaterial)fpSleeveMaterial.color.setHex(sleeveColors[out]||sleeveColors.tactical);
+    if(fpTorchBodyMaterial)fpTorchBodyMaterial.color.setHex(bodyColors[light]||bodyColors.classic);
+    if(fpTorchHeadMaterial)fpTorchHeadMaterial.color.setHex(light==='red'?0x6c262b:light==='industrial'?0xa1a7a7:0x6d7472);
+    if(fpTorchGripMaterial)fpTorchGripMaterial.color.setHex(light==='red'?0x9b3035:light==='industrial'?0x737c7d:0x987f5d);
+    if(fpLensMaterial){
+      const color=light==='red'?0xff333d:light==='industrial'?0xdce8ef:0xffd58b;
+      fpLensMaterial.color.setHex(color);fpLensMaterial.emissive.setHex(color);fpLensMaterial.emissiveIntensity=light==='red'?2.3:1.5;
+    }
+    if(fpBadge)fpBadge.visible=state.loadout.badge!=='none';
+  }
+  function updateAvatarAppearance(){
+    if(!lobbyAvatar||!avatarParts.body)return;
+    const skin=state.loadout.skin||'prisoner',head=state.loadout.head||'iron',outfit=state.loadout.outfit||'tactical',gloves=state.loadout.gloves||'black',badge=state.loadout.badge||'none';
+    const skinTone={prisoner:0x9a806a,operator:0x947763,mechanic:0xa98569};
+    const bodyTone={prisoner:0x59584e,operator:0x24343a,mechanic:0x89552d};
+    const vestTone={tactical:0x293631,work:0x9a602c,inmate:0x625b50};
+    const gloveTone={black:0x202326,brown:0x765039,red:0x902b30};
+    avatarParts.body.material.color.setHex(bodyTone[skin]||bodyTone.prisoner);
+    avatarParts.head.material.color.setHex(skinTone[skin]||skinTone.prisoner);
+    avatarParts.vest.material.color.setHex(vestTone[outfit]||vestTone.tactical);
+    avatarParts.arms.forEach(m=>m.material.color.setHex(vestTone[outfit]||vestTone.tactical));
+    avatarParts.gloves.forEach(m=>m.material.color.setHex(gloveTone[gloves]||gloveTone.black));
+    avatarParts.mask.visible=head!=='bare';
+    avatarParts.mask.material.color.setHex(head==='iron'?0x929998:0x2a2927);
+    avatarParts.maskEmblem.visible=head==='iron';
+    avatarParts.badge.visible=badge!=='none';
+    avatarParts.badge.material.color.setHex(badge==='hazard'?0xe5b93b:0xb63a40);
+    avatarParts.badgeSymbol.visible=badge!=='none';
+    avatarParts.badgeSymbol.material.color.setHex(badge==='hazard'?0x171512:0xe9ddc8);
+    applyLoadoutToViewModel();
+  }
+  function buildLobbyAvatar(){
+    if(lobbyAvatar){scene.remove(lobbyAvatar);}
+    lobbyAvatar=new THREE.Group();lobbyAvatar.position.set(0,0,-1.45);scene.add(lobbyAvatar);
+    const makeMat=(color,roughness=.82,metalness=.08)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+    const bodyMat=makeMat(0x59584e,.92),skinMat=makeMat(0x9a806a,.82),vestMat=makeMat(0x293631,.9);
+    const gloveMat=makeMat(0x202326,.93),ironMat=makeMat(0x929998,.56,.72),badgeMat=makeMat(0xb63a40,.62,.18);
+    const body=box(lobbyAvatar,0,1.12,0,.68,.9,.36,bodyMat);
+    const vest=box(lobbyAvatar,0,1.18,.205,.62,.72,.075,vestMat);
+    box(lobbyAvatar,0,.68,.205,.58,.12,.08,MAT.dark);
+    const legs=[];
+    for(const x of [-.19,.19]){const leg=box(lobbyAvatar,x,.34,0,.25,.68,.31,makeMat(0x252729,.96));legs.push(leg);box(lobbyAvatar,x,.09,.045,.28,.16,.42,MAT.dark);}
+    const arms=[],gloves=[];
+    for(const x of [-.48,.48]){
+      const arm=cylinder(lobbyAvatar,x,1.18,0,.105,.12,.78,vestMat,14,[0,0,x<0?-.12:.12]);arms.push(arm);
+      const hand=sphere(lobbyAvatar,x, .73,.02,.11,gloveMat);gloves.push(hand);
+    }
+    const head=sphere(lobbyAvatar,0,2.02,0,.25,skinMat);head.scale.set(.86,1.12,.9);
+    const mask=box(lobbyAvatar,0,1.99,.205,.33,.19,.055,ironMat);
+    const maskEmblem=sphere(lobbyAvatar,0,2.0,.245,.045,makeMat(0x24282a,.7,.3));
+    const cap=cylinder(lobbyAvatar,0,2.27,0,.26,.27,.09,MAT.dark,18);
+    const badge=box(lobbyAvatar,.22,1.38,.252,.13,.16,.045,badgeMat);
+    const badgeSymbol=box(lobbyAvatar,.22,1.38,.28,.065,.07,.02,makeMat(0xe9ddc8,.5,.2));
+    const plinth=cylinder(lobbyAvatar,0,.03,0,.72,.78,.14,makeMat(0x383a3b,.46,.72),36);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,8,48),makeMat(0xb28758,.38,.66));ring.rotation.x=Math.PI/2;ring.position.y=.11;lobbyAvatar.add(ring);
+    const accent= new THREE.PointLight(0xb78658,2.8,5,1.8);accent.position.set(0,2.5,.8);lobbyAvatar.add(accent);
+    const topLight=new THREE.SpotLight(0xc6d1d7,22,10,Math.PI/4,.45,1.4);topLight.position.set(1.7,4.6,2.2);topLight.target=lobbyAvatar;lobbyAvatar.add(topLight);lobbyAvatar.add(topLight.target);
+    avatarParts={body,vest,arms,gloves,head,mask,maskEmblem,badge,badgeSymbol};
+    updateAvatarAppearance();
+  }
+  function updateSelectedStage(stage){
+    state.selectedStage=Math.max(1,Math.min(4,Number(stage)||1));
+    try{localStorage.setItem(selectedStageKey,String(state.selectedStage));}catch{}
+    updateLoadoutUI();fillStageCards();
+  }
+  function renderAchievements(){
+    updateLoadoutUI();
+    $('achievementsPanel').classList.add('active');state.screen='achievementsPanel';
   }
 
   function initAudio(){
