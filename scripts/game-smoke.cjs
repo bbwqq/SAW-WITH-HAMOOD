@@ -73,13 +73,50 @@ const assert = require('node:assert/strict');
     assert.match(timer, /^01:2[0-9]$/, 'Stage timer did not count down: ' + timer);
     assert.deepEqual(pageErrors, [], 'Uncaught browser errors: ' + pageErrors.join(' | '));
 
+    const livePage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+    const liveErrors = [];
+    livePage.on('pageerror', error => liveErrors.push(error.message));
+    await livePage.addInitScript(() => {
+      localStorage.setItem('saw_with_hamood_settings_v2', JSON.stringify({
+        music: 0, sfx: 0, voice: 0, sensitivity: 65, quality: 'medium'
+      }));
+    });
+    const liveResponse = await livePage.goto('https://bbwqq.github.io/SAW-WITH-HAMOOD/?smoke=20261222', {
+      waitUntil: 'domcontentloaded',
+      timeout: 60000
+    });
+    assert(liveResponse && liveResponse.ok(), 'Published GitHub Pages URL did not return HTTP 200');
+    await livePage.waitForFunction(() => {
+      const intro = document.querySelector('#intro');
+      const lobby = document.querySelector('#lobby');
+      const error = document.querySelector('#loadError');
+      return intro?.classList.contains('active') ||
+        lobby?.classList.contains('active') ||
+        (error && error.textContent.trim().length > 0);
+    }, null, { timeout: 60000 });
+    const liveLoaderError = (await livePage.locator('#loadError').textContent()) || '';
+    assert.equal(liveLoaderError.trim(), '', 'Published game loader reported: ' + liveLoaderError);
+    const liveCanvas = livePage.locator('#view');
+    await liveCanvas.waitFor({ state: 'visible', timeout: 10000 });
+    const liveCanvasState = await liveCanvas.evaluate(el => ({
+      width: el.width,
+      height: el.height,
+      webgl: Boolean(el.getContext('webgl2') || el.getContext('webgl'))
+    }));
+    assert(liveCanvasState.width > 0 && liveCanvasState.height > 0 && liveCanvasState.webgl,
+      'Published game did not create a working WebGL canvas');
+    assert.deepEqual(liveErrors, [], 'Published site browser errors: ' + liveErrors.join(' | '));
+
     console.log(JSON.stringify({
       result: 'PASS',
-      httpStatus: response.status(),
-      canvas: canvasState,
+      localHttpStatus: response.status(),
+      localCanvas: canvasState,
       stages: stageCount,
-      stageTimer: timer,
-      uncaughtErrors: pageErrors.length
+      stageTimerAfterCountdown: timer,
+      livePagesHttpStatus: liveResponse.status(),
+      liveCanvas: liveCanvasState,
+      localUncaughtErrors: pageErrors.length,
+      liveUncaughtErrors: liveErrors.length
     }, null, 2));
   } finally {
     await browser.close();
