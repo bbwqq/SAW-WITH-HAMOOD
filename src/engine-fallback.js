@@ -355,7 +355,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
       const [gltf,{cloneSkeleton}]=await Promise.all([getCharacterAsset(skin),getGLTFLoaderBundle()]);
       if(rig.externalLoadToken!==token)return;
       const model=cloneSkeleton(gltf.scene);
-      normalizeCharacterModel(model,1.98);
+      normalizeCharacterModel(model,kind==='lobby'?2.42:1.98);
       model.traverse(object=>{
         if(object.isMesh){
           object.userData.sawExternalCharacter=true;
@@ -908,7 +908,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     if(camera){
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
       else{
-        camera.position.set(0,1.72,3.85);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;
+        camera.position.set(0,1.68,2.60);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;
         viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
         if(playerTorchSpot)playerTorchSpot.intensity=0;
         if(lobbyRig?.parts?.flashlightSpot)lobbyRig.parts.flashlightSpot.intensity=state.screen==='lobby'?18:0;
