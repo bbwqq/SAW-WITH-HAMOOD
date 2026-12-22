@@ -220,6 +220,12 @@
       .lobby-stats strong{font-size:17px}.wardrobe-panel{gap:7px;padding:9px}.wardrobe-item{min-height:40px;padding:5px}
       .prep-bottom-bar{height:76px}
     }
+
+    .store-unlock{border:1px solid #9b7651;background:linear-gradient(110deg,#4c1b1e,#211516);padding:9px 10px;color:#edd7b9;font-size:10px;margin-top:5px}
+    .store-unlock:disabled{opacity:.48;cursor:not-allowed;filter:saturate(.45)}
+    .store-unlock.unlocked{background:#142219;border-color:#537f5e;color:#bce0c0}
+    .wardrobe-item:disabled{opacity:.5;cursor:not-allowed;filter:saturate(.4)}
+    .wardrobe-item.locked small{color:#d4a96c}
   </style>
 </head>
 <body>
@@ -342,8 +348,8 @@
     <div class="achievement-card" data-achievement="4"><span>04</span><b>النجاة النهائية</b><small>أكمل الاختبارات الأربعة</small></div>
   </div><div class="modal-actions"><button id="achievementsBack" class="btn secondary">عودة إلى التحضير</button></div></div></section>
   <section id="storePanel" class="screen center"><div class="panel store-panel"><div class="eyebrow">SUPPLY DEPOT</div><h2>المتجر وفتح المعدات</h2><p>تُفتح القطع الإضافية بإنجاز الاختبارات. تجهيزك الحالي محفوظ محلياً.</p><div class="store-items">
-    <div><span class="store-icon">◈</span><b>صندوق المعدات</b><small>افتح 2 اختبار لعرض قطع إضافية</small></div>
-    <div><span class="store-icon">✦</span><b>شارة الناجي</b><small>تُفتح بعد إكمال جميع الاختبارات</small></div>
+    <div><span class="store-icon">S</span><b>شارة منشأة الاختبار</b><small>شارة معدنية تُعرض على السترة · 50 قطعة</small><button class="store-unlock" data-unlock="saw" data-price="50">فتح · 50 قطعة</button></div>
+    <div><span class="store-icon">⚡</span><b>شارة تحذير الخطر</b><small>شارة تحذير خاصة · 100 قطعة</small><button class="store-unlock" data-unlock="hazard" data-price="100">فتح · 100 قطعة</button></div>
   </div><div class="modal-actions"><button id="storeBack" class="btn secondary">عودة إلى التحضير</button></div></div></section>
   <div id="modalRoot" class="screen center" style="z-index:20;background:#000b"></div><div class="signature">Mohammed Al‑Shahrani | @nqf</div>
   
