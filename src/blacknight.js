@@ -122,7 +122,7 @@ document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog(b.data
 $('returnLobby').onclick=()=>{gameActive=false;showScreen('lobby');$('gameUI').classList.remove('active');cleanupVoice()};
 $('continueStage').onclick=()=>{selectedStage=Math.min(6,selectedStage+1);gameActive=false;showScreen('lobby');$('gameUI').classList.remove('active');selectStage(selectedStage)};
 $('flashlightBtn').onclick=()=>{flashlightOn=!flashlightOn;setFlashlight()};
-document.querySelectorAll('.tool-button').forEach(b=>b.onclick=()=>{selectedTool=b.dataset.tool;document.querySelectorAll('.tool-button').forEach(x=>x.classList.toggle('active',x===b));toast('الأداة: '+b.innerText.trim())});
+document.querySelectorAll('.tool-button').forEach(b=>b.onclick=()=>chooseTool(b.dataset.tool));
 $('interactBtn').onclick=doInteract;$('mobileInteract').onclick=doInteract;
 if(serverUrl){$('serverUrl').value=serverUrl;connectServer()}
 const queryRoom=new URLSearchParams(location.search).get('room');if(queryRoom)$('roomCode').value=queryRoom.slice(0,6).toUpperCase();
@@ -411,14 +411,15 @@ function render3D(time){
  if(previewRoot){previewRoot.visible=!gameActive;previewRoot.rotation.y=Math.sin(t*.2)*.06;for(const [i,rig] of (previewRoot.userData.roster||[]).entries()){rig.position.y=.08+Math.sin(t*1.15+(rig.userData.idleOffset||0))*.018;rig.rotation.y=(i===selectedCharacter?-.06:.05)+Math.sin(t*.5+i)*.025;}}
  if(playerRoot&&gameActive){playerRoot.position.set(camera.position.x,0,camera.position.z);playerRoot.rotation.y=yaw}
  if(viewWeapon&&gameActive){viewWeapon.visible=true;viewWeapon.position.y=-.33+Math.sin(walkPhase*2)*.01;viewWeapon.userData.pistol.visible=selectedTool==='pistol';}
- if(ghostRoot&&ghostRoot.visible)ghostRoot.rotation.y=Math.sin(t*.7)*.3;
- if(flashSpot){flashSpot.visible=flashlightOn&&gameActive;if(flashSpot.visible)flashSpot.intensity=7+(Math.sin(t*3.8)>.995?Math.random()*5:0)}
+ if(ghostRoot&&ghostRoot.visible){const u=ghostRoot.userData;if(u.upperR)u.upperR.rotation.z=Math.sin(t*1.8)*.22;if(u.lowerR)u.lowerR.rotation.z=Math.sin(t*1.8+.6)*.15;if(u.upperL)u.upperL.rotation.z=-.08+Math.sin(t*1.2)*.08;if(u.lowerL)u.lowerL.rotation.z=Math.sin(t*1.2+.8)*.12;if(u.legL)u.legL.rotation.x=Math.sin(t*1.1)*.08;if(u.legR)u.legR.rotation.x=-Math.sin(t*1.1)*.08;}
+ if(flashSpot){flashSpot.visible=flashlightOn&&gameActive;flashSpot.color.set(selectedTool==='uv'?0x9c82ff:0xffe3b0);flashSpot.intensity=(selectedTool==='uv'?4.2:7)+(Math.sin(t*3.8)>.995?Math.random()*3:0)}
+ if(worldGroup?.userData?.flicker)worldGroup.userData.flicker.intensity=2.2+Math.max(0,Math.sin(t*8.4))*1.3;
  if(fxShake>0&&gameActive){camera.position.x+=(Math.random()-.5)*fxShake*.06;camera.position.y+=(Math.random()-.5)*fxShake*.04;fxShake=Math.max(0,fxShake-dt*1.7)}
  renderer.render(scene,camera);
 }
 function resize3D(){if(!renderer||!camera)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,isMobile()?1.3:1.7));renderer.setSize(innerWidth,innerHeight)}
 function setupControls(){
- window.addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key==='e'||e.key===' ')doInteract();if(e.key==='1')chooseTool('flashlight');if(e.key==='2')chooseTool('purifier');if(e.key==='3')chooseTool('salt');if(e.key==='4')chooseTool('pistol')});
+ window.addEventListener('keydown',e=>{keys.add(e.key.toLowerCase());if(e.key==='e'||e.key===' ')doInteract();if(e.key==='1')chooseTool('flashlight');if(e.key==='2')chooseTool('uv');if(e.key==='3')chooseTool('purifier');if(e.key==='4')chooseTool('salt');if(e.key==='5')chooseTool('pistol')});
  window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
  const canvas=$('sceneCanvas');
  canvas.addEventListener('click',()=>{if(gameActive&&!isMobile()&&canvas.requestPointerLock)canvas.requestPointerLock()});
