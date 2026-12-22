@@ -382,9 +382,9 @@ function updateRemotePlayerV2(p){
 function removeRemotePlayerV2(id){const root=remoteRoots.get(id);if(root){scene.remove(root);remoteRoots.delete(id)}}
 function handleRemoteActionV2(m){
   const action=m.action||{};
-  if(action.kind==='collect'){const item=worldCollectibles.find(x=>x.userData.id===action.itemId);if(item)item.visible=false;objectiveItems=m.state?.itemsCollected??objectiveItems+1;updateObjective();sound('pickup')}
-  if(action.kind==='doorOpened'){doorOpened=true;finishDoor()}
-  if(action.kind==='scare')activateScare();
+  if(action.kind==='collect'){const item=worldCollectibles.find(x=>x.userData.id===action.itemId);if(item)item.visible=false;objectiveItems=m.state?.itemsCollected??objectiveItems+1;updateObjective();sound('pickup');addXP(20,'مساهمة الفريق في التطهير')}
+  if(action.kind==='doorOpened'){doorOpened=true;if(doorRoot)doorRoot.rotation.y=-Math.PI/2;completeChapter()}
+  if(action.kind==='scare'&&m.playerId!==selfId)activateScare();
 }
 function nearestCollectibleV2(){
   if(!camera)return null;let found=null,score=.35;
