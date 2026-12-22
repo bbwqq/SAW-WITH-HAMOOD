@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
   <meta name="theme-color" content="#08090b">
-  <meta name="game-build" content="05.4-third-person-release">
+  <meta name="game-build" content="06.0-high-detail-lobby">
   <meta name="description" content="SAW WITH HAMOOD — لعبة رعب وألغاز من تصميم محمد الشهراني">
   <title>SAW WITH HAMOOD</title>
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
@@ -235,6 +235,101 @@
     .third-person-label{position:absolute;top:calc(76px + var(--safeT));left:50%;transform:translateX(-50%);padding:7px 13px;border:1px solid #90775c66;background:#08090bd9;color:#dfc8a4;font-size:10px;letter-spacing:.5px;white-space:nowrap;pointer-events:none;box-shadow:0 5px 18px #0008}
     .third-person-label small{font:8px Arial;letter-spacing:2px;color:#a99a85;margin-right:8px;direction:ltr}
     @media(max-width:720px){.third-person-label{top:calc(62px + var(--safeT));padding:5px 8px;font-size:8px}.third-person-label small{font-size:6px;margin-right:4px}}
+  
+    /* BUILD 06 — compact premium preparation UI */
+    .prep-topbar{height:44px;top:calc(6px + var(--safeT))}
+    .prep-brand{font-size:11px;gap:8px}
+    .prep-brand-mark{width:30px;height:30px;font-size:21px}
+    .prep-brand small{font-size:7px;letter-spacing:2px}
+    .prep-status{font-size:8px;letter-spacing:1.5px}
+    .prep-grid{top:calc(58px + var(--safeT));bottom:calc(86px + var(--safeB));grid-template-columns:minmax(175px,.68fr) minmax(0,1.58fr) minmax(235px,.82fr);gap:10px}
+    .prep-profile,.wardrobe-panel{box-shadow:0 12px 34px #0006;backdrop-filter:blur(12px)}
+    .prep-profile{padding:10px;gap:8px}
+    .prep-panel-head{font-size:8px;padding-bottom:7px}
+    .player-card{padding:9px}
+    .player-avatar{width:48px;height:48px;font-size:20px;margin-bottom:6px}
+    .player-name{font-size:15px;letter-spacing:1.5px}
+    .player-name small{font-size:8px}
+    .player-id{font-size:7px;margin:7px 0}
+    .player-rank{padding:6px 8px}
+    .player-rank b{font-size:10px}.player-rank i{font-size:15px}
+    .profile-stats{gap:5px}
+    .profile-stats div{padding:6px 4px}
+    .profile-stats strong{font-size:16px}.profile-stats span{font-size:7px}
+    .prep-side-action{padding:8px;gap:7px}
+    .side-action-icon{font-size:18px}.prep-side-action b{font-size:10px}
+    .prep-side-action small{font-size:6px}.profile-foot{font-size:7px}
+    .prep-showroom{justify-content:space-between}
+    .showroom-title{padding:6px 14px;min-width:170px;background:#07090ac7;border-color:#c09c7155}
+    .showroom-title span{font-size:7px;letter-spacing:2px}.showroom-title b{font-size:13px}
+    .avatar-drag{inset:24px 0 28px;touch-action:pan-y}
+    .orbit-one{width:min(30vw,330px);height:min(10vw,110px)}
+    .orbit-two{width:min(23vw,250px);height:min(7vw,75px)}
+    .avatar-ground{top:76%;width:min(25vw,260px);filter:blur(10px)}
+    .avatar-hint{font-size:8px;padding:6px 10px;bottom:5px}
+    .showroom-caption{padding:6px 10px;gap:7px}
+    .showroom-caption span:nth-child(2){font-size:7px}
+    .showroom-caption b{font-size:10px}
+    .wardrobe-panel{padding:9px;gap:7px}
+    .wardrobe-head{padding-bottom:7px}
+    .wardrobe-head b{font-size:13px}
+    .wardrobe-head span:first-child{font-size:7px}
+    .wardrobe-count{font-size:7px!important}.wardrobe-count strong{font-size:13px}
+    .wardrobe-tabs{gap:3px;padding-bottom:2px}
+    .wardrobe-tab{font-size:8px;padding:6px 7px}
+    .wardrobe-tab.active{box-shadow:0 0 10px #9f252c22}
+    .wardrobe-section-title{font-size:9px;margin:2px 0 5px}
+    .wardrobe-section-title small{font-size:6px;letter-spacing:1.5px;margin-top:2px}
+    .wardrobe-item{min-height:37px;padding:5px 7px;gap:7px;margin-bottom:4px;border-radius:3px}
+    .wardrobe-item b{font-size:9px}
+    .wardrobe-item small{font-size:6px;letter-spacing:.7px;margin-top:2px}
+    .wardrobe-item i{font-size:12px}
+    .item-swatch{width:24px;height:24px}
+    .accessory-subtitle{margin-top:5px;padding-top:5px}
+    .wardrobe-foot{font-size:7px;padding-top:6px}
+    .wardrobe-foot b{font-size:6px}
+    .wardrobe-toast{font-size:9px;padding:6px 10px}
+    .prep-bottom-bar{height:68px;bottom:calc(7px + var(--safeB));gap:8px;padding:6px}
+    .test-current{padding:6px 9px}.test-current span{font-size:7px}
+    .test-current b{font-size:12px}.test-current small{font-size:9px}
+    .start-test-btn{gap:5px}.start-test-btn b{font-size:16px}
+    .start-test-btn small{font-size:7px;letter-spacing:1.5px}
+    .start-test-btn span{font-size:13px}
+    .prep-quick-actions{gap:5px}
+    .quick-action{min-width:46px;padding:5px 7px}
+    .quick-action>span{font-size:17px}.quick-action small{font-size:7px}
+    .player-avatar{box-shadow:0 0 18px #b18a5b17}
+    @media(max-width:720px){
+      .prep-topbar{height:37px}
+      .prep-grid{top:calc(51px + var(--safeT));bottom:calc(80px + var(--safeB));gap:5px;grid-template-columns:minmax(94px,.72fr) minmax(0,1.15fr);grid-template-rows:minmax(132px,.78fr) minmax(0,1.22fr)}
+      .prep-profile{padding:6px;gap:5px}
+      .prep-panel-head{font-size:6px;padding-bottom:4px}
+      .player-card{padding:5px}.player-avatar{width:34px;height:34px;font-size:15px;margin-bottom:3px}
+      .player-name{font-size:11px}.player-name small{font-size:7px}
+      .player-id{font-size:6px;margin:4px 0}
+      .player-rank{padding:3px 5px}.player-rank span{font-size:6px}.player-rank b{font-size:8px}.player-rank i{font-size:11px}
+      .profile-stats{gap:3px}.profile-stats div{padding:3px 2px}.profile-stats strong{font-size:12px}.profile-stats span{font-size:6px}
+      .prep-side-action{padding:5px;gap:4px}.side-action-icon{font-size:13px}.prep-side-action b{font-size:7px}.prep-side-action small{font-size:5px}.prep-side-action i{font-size:10px}.profile-foot{font-size:6px}
+      .showroom-title{padding:4px 7px;min-width:118px}.showroom-title span{font-size:5px}.showroom-title b{font-size:9px}
+      .avatar-drag{inset:20px 0 14px}
+      .avatar-hint{font-size:6px;padding:4px 6px}
+      .showroom-caption{padding:4px 6px;gap:3px}.showroom-caption span:nth-child(2){font-size:5px}.showroom-caption b{font-size:7px;margin-left:1px}
+      .wardrobe-panel{grid-column:1 / -1;grid-row:2;padding:6px;gap:4px}
+      .wardrobe-head{padding-bottom:4px}.wardrobe-head b{font-size:10px}.wardrobe-head span:first-child{font-size:5px}.wardrobe-count{font-size:5px!important}
+      .wardrobe-tabs{gap:2px}.wardrobe-tab{font-size:6px;padding:4px 5px}
+      .wardrobe-section-title{font-size:7px;margin:1px 0 3px}.wardrobe-section-title small{font-size:5px}
+      .wardrobe-item{width:calc(50% - 4px);min-height:30px;margin:0 2px 3px 0;padding:3px 4px;gap:4px}
+      .item-swatch{width:19px;height:19px}
+      .wardrobe-item b{font-size:7px}.wardrobe-item small{font-size:5px;letter-spacing:.3px}
+      .wardrobe-item i{font-size:9px}
+      .wardrobe-foot{font-size:6px;padding-top:3px}.wardrobe-foot b{font-size:5px}
+      .prep-bottom-bar{height:65px;bottom:calc(5px + var(--safeB));grid-template-columns:minmax(68px,.72fr) minmax(96px,1.05fr) minmax(84px,.88fr);gap:4px;padding:4px}
+      .test-current{padding:4px 5px}.test-current span{font-size:5px}.test-current b{font-size:9px}.test-current small{font-size:7px}
+      .start-test-btn b{font-size:11px}.start-test-btn small{font-size:5px}.start-test-btn span{font-size:8px}
+      .prep-quick-actions{gap:2px}.quick-action{min-width:0;padding:4px 3px}.quick-action>span{font-size:12px}.quick-action small{font-size:5px}
+      .orbit-one{width:55vw;height:18vw}.orbit-two{width:40vw;height:13vw}.avatar-ground{top:74%;width:48vw}
+    }
+
   </style>
 </head>
 <body>
