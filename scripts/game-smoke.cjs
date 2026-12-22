@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const BUILD = '06.3-character-idle-third-person';
+const BUILD = '06.4-character-grounded';
 const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
 
 function secondsFromClock(value) {
@@ -118,6 +118,8 @@ function verifyKeyAndCameraSource() {
     assert.equal(await page.locator('body').getAttribute('data-lobby-character'),'high-detail',label + ' high-detail PBR lobby model failed to load: '+(await page.locator('body').getAttribute('data-lobby-character-error'))+' | '+consoleDiagnostics.join(' || '));
     const lobbyCharacterHeight=Number(await page.locator('body').getAttribute('data-lobby-character-height'));
     assert(lobbyCharacterHeight>=2.30&&lobbyCharacterHeight<=2.54,label+' lobby model was not framed at full height: '+lobbyCharacterHeight);
+    const lobbyFeetY=Number(await page.locator('body').getAttribute('data-lobby-character-feet-y'));
+    assert(Math.abs(lobbyFeetY)<=.02,label+' lobby character feet are not on the floor: '+lobbyFeetY);
     assert.equal(await page.locator('body').getAttribute('data-lobby-character-idle'),'ready',label+' lobby idle animation clip did not load');
     assert.equal(await page.locator('body').getAttribute('data-lobby-character-walk'),'ready',label+' lobby walk animation clip did not load');
 
@@ -208,6 +210,8 @@ function verifyKeyAndCameraSource() {
     assert.equal(await page.locator('body').getAttribute('data-game-character'),'high-detail',label + ' high-detail PBR player model failed to load inside the stage');
     const gameCharacterHeight=Number(await page.locator('body').getAttribute('data-game-character-height'));
     assert(gameCharacterHeight>=1.90&&gameCharacterHeight<=2.06,label+' in-stage character height is outside the expected frame: '+gameCharacterHeight);
+    const gameFeetY=Number(await page.locator('body').getAttribute('data-game-character-feet-y'));
+    assert(Math.abs(gameFeetY)<=.02,label+' in-stage character feet are not on the floor: '+gameFeetY);
     assert.equal(await page.locator('body').getAttribute('data-game-character-idle'),'ready',label+' in-stage idle animation clip did not load');
     assert.equal(await page.locator('body').getAttribute('data-game-character-walk'),'ready',label+' in-stage walk animation clip did not load');
 
