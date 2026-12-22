@@ -115,7 +115,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     cylinder(parent,x,y,z,.055,.055,.52,MAT.metal,12);
     const cage=box(parent,x,y-.25,z,.34,.38,.28,MAT.dark);
     const bulb=sphere(parent,x,y-.25,z,.14,new THREE.MeshStandardMaterial({color:0xff5550,emissive:0xff1e24,emissiveIntensity:3.2,roughness:.3}));
-    const glow=new THREE.PointLight(0xff2933,4.8,13,1.45);glow.position.set(x,y-.3,z);glow.castShadow=false;parent.add(glow);redLights.push({light:glow,phase:Math.random()*5});
+    const glow=new THREE.PointLight(0xff2933,3.4,13,1.45);glow.position.set(x,y-.3,z);glow.castShadow=false;parent.add(glow);redLights.push({light:glow,phase:Math.random()*5});
     const hood=box(parent,x,y-.03,z-.12,.48,.08,.42,MAT.metal);hood.rotation.x=-.12;
   }
   function makeDoor(parent,label,action){
@@ -164,7 +164,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     parent.add(new THREE.Mesh(new THREE.TubeGeometry(cableCurve,28,.026,8,false),MAT.dark));
     for(let i=0;i<14;i++){const stripe=box(parent,-4.9+i*.7,.16,-5.22,.34,.12,.035,i%2?MAT.yellow:MAT.dark);stripe.rotation.z=-.12;}
     sphere(parent,0,3.55,-4.94,.13,new THREE.MeshStandardMaterial({color:0xff4945,emissive:0xff1717,emissiveIntensity:3.5}));
-    const beaconLight=new THREE.PointLight(0xff2029,5.5,12,1.6);beaconLight.position.set(0,3.55,-4.2);parent.add(beaconLight);redLights.push({light:beaconLight,phase:1.2});
+    const beaconLight=new THREE.PointLight(0xff2029,3.4,12,1.6);beaconLight.position.set(0,3.55,-4.2);parent.add(beaconLight);redLights.push({light:beaconLight,phase:1.2});
   }
 
   function createRoom(stage){
@@ -234,15 +234,15 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
       renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
       rendererReady=true;scene=new THREE.Scene();scene.background=new THREE.Color(0x11100f);scene.fog=new THREE.FogExp2(0x171310,.018);
       camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,.05,55);camera.position.set(0,1.65,3.6);scene.add(camera);
-      ambient=new THREE.HemisphereLight(0xc4d2df,0x403026,1.25);scene.add(ambient);
-      const fillLight=new THREE.DirectionalLight(0x9aabbc,1.05);fillLight.position.set(-3,7,4);scene.add(fillLight);
-      const warmFill=new THREE.PointLight(0xffbd82,4.3,17,1.55);warmFill.position.set(0,3.4,-3.6);scene.add(warmFill);
-      const redFill=new THREE.PointLight(0xff2635,3.1,17,1.55);redFill.position.set(0,3.8,-2.5);scene.add(redFill);
-      flashlight=new THREE.SpotLight(0xffe8c5,36,30,Math.PI/6,.42,1.15);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.25;flashlight.shadow.camera.far=32;flashlight.shadow.bias=-.00012;
+      ambient=new THREE.HemisphereLight(0xc4d2df,0x403026,.82);scene.add(ambient);
+      const fillLight=new THREE.DirectionalLight(0x9aabbc,.72);fillLight.position.set(-3,7,4);scene.add(fillLight);
+      const warmFill=new THREE.PointLight(0xffbd82,2.0,17,1.55);warmFill.position.set(0,3.4,-3.6);scene.add(warmFill);
+      const redFill=new THREE.PointLight(0xff2635,1.65,17,1.55);redFill.position.set(0,3.8,-2.5);scene.add(redFill);
+      flashlight=new THREE.SpotLight(0xfff0d7,48,32,Math.PI/6,.42,1.15);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.25;flashlight.shadow.camera.far=32;flashlight.shadow.bias=-.00012;
       flashlightTarget=new THREE.Object3D();flashlightTarget.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlightTarget);flashlight.target=flashlightTarget;
-      const flashlightFill=new THREE.PointLight(0xffd6a2,1.6,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
+      const flashlightFill=new THREE.PointLight(0xffe2bf,2.2,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
       // Detailed first-person flashlight and gloved hand.
-      viewModel=new THREE.Group();viewModel.position.set(-.37,-.49,-.78);viewModel.rotation.set(.08,-.16,-.08);viewModel.scale.setScalar(.78);camera.add(viewModel);
+      viewModel=new THREE.Group();viewModel.position.set(-.37,-.49,-.78);viewModel.rotation.set(.08,-.16,-.08);viewModel.scale.setScalar(.68);camera.add(viewModel);
       const gloveMat= new THREE.MeshStandardMaterial({color:0x4b4038,roughness:.92});
       const sleeveMat=new THREE.MeshStandardMaterial({color:0x151719,roughness:.97});
       const cuff=box(viewModel,.04,-.08,.05,.30,.22,.38,sleeveMat);cuff.rotation.z=-.18;
@@ -294,7 +294,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     if(canMove(player.x+dx,player.z))player.x+=dx;
     if(canMove(player.x,player.z+dz))player.z+=dz;
   }
-  function updateCamera(t){camera.position.set(player.x,1.63+(moving?Math.sin(t*11)*.026:Math.sin(t*1.2)*.006),player.z);camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;viewModel.position.y=-.40+(moving?Math.sin(t*11)*.012:0);viewModel.rotation.z=-.08+(moving?Math.sin(t*11)*.018:0);viewModel.visible=state.flashlight;flashlight.intensity=state.flashlight?36:0;}
+  function updateCamera(t){camera.position.set(player.x,1.63+(moving?Math.sin(t*11)*.026:Math.sin(t*1.2)*.006),player.z);camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;viewModel.position.y=-.40+(moving?Math.sin(t*11)*.012:0);viewModel.rotation.z=-.08+(moving?Math.sin(t*11)*.018:0);viewModel.visible=state.flashlight;flashlight.intensity=state.flashlight?48:0;}
   function lookAtTarget(){
     if(state.screen!=='game'||state.phase!=='playing')return;
     raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(interactables,true);let found=null;
