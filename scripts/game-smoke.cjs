@@ -193,7 +193,7 @@ function verifyKeyAndCameraSource() {
     await page.screenshot({ path: output + '/' + label + '-stage-brief.png' });
 
     await page.locator('#briefStart').click();
-    await page.waitForFunction(() => document.querySelector('#timer')?.textContent?.trim() !== '01:18', null, {timeout:18000});
+    await page.waitForFunction(() => document.body.dataset.gamePhase === 'playing', null, {timeout:18000});
     await page.waitForFunction(() => document.body.dataset.playerPosition?.length > 0,{timeout:5000}).catch(()=>{});
     const beforeMove = await page.locator('body').getAttribute('data-player-position');
 
