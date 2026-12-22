@@ -73,11 +73,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   const LOADOUT_NAMES = {
     skin:{prisoner:'THE PRISONER',operator:'FIELD OPERATIVE',mechanic:'MAINTENANCE CREW'},
     head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},
-    cap:{none:'NO CAP',cap:'TACTICAL CAP'},
+    cap:{none:'NO CAP',tactical:'TACTICAL CAP',black:'BLACK CAP'},
     glasses:{none:'NO GLASSES',tactical:'TACTICAL GOGGLES',clear:'CLEAR GLASSES'},
     outfit:{tactical:'TACTICAL VEST',work:'UTILITY SUIT',inmate:'INMATE UNIFORM'},
     gloves:{black:'BLACK LEATHER',brown:'WORN LEATHER',red:'RED EDITION'},
-    flashlight:{classic:'STANDARD BEAM',warm:'WARM WHITE',ice:'ICE WHITE',red:'RED NIGHT',blue:'TACTICAL BLUE',yellow:'AMBER BEAM',industrial:'HEAVY DUTY'},
+    flashlight:{warm:'WARM WHITE',ice:'ICE WHITE',red:'RED NIGHT',blue:'TACTICAL BLUE',yellow:'AMBER BEAM'},
     badge:{none:'NO BADGE',saw:'TEST FACILITY',hazard:'HAZARD MARK'}
   };
   const LOADOUT_COLORS = {
@@ -137,7 +137,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(time)time.innerHTML=`${formatTime(STAGES[state.selectedStage]?.time||90)} <i>⌄</i>`;
   }
   function applyLoadoutToViewModel(){
-    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'classic',beam=state.loadout.beamColor||'warm';
+    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'warm';
     const gloveColors={black:0x252729,brown:0x765039,red:0x8c2529};
     const sleeveColors={tactical:0x171e1c,work:0x5f381d,inmate:0x39352f};
     const bodyColors={classic:0x78807e,warm:0x78807e,ice:0x879298,red:0x4d2428,blue:0x254f8d,yellow:0x9a792c,industrial:0x4d5456};
@@ -148,12 +148,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(fpTorchHeadMaterial)fpTorchHeadMaterial.color.setHex(light==='red'?0x6c262b:light==='blue'?0x274d8b:light==='yellow'?0x9b7b30:light==='ice'?0xa1a7a7:0x6d7472);
     if(fpTorchGripMaterial)fpTorchGripMaterial.color.setHex(light==='red'?0x9b3035:light==='blue'?0x355d92:light==='yellow'?0x947c42:0x987f5d);
     if(fpLensMaterial){
-      const color=beamColors[beam]||beamColors.warm;
+      const color=beamColors[light]||beamColors.warm;
       fpLensMaterial.color.setHex(color);fpLensMaterial.emissive.setHex(color);fpLensMaterial.emissiveIntensity=light==='red'?2.3:1.5;
     }
     if(playerTorchBody)playerTorchBody.material.color.setHex(bodyColors[light]||bodyColors.classic);
     if(playerTorchLens){const color=beamColors[beam]||beamColors.warm;playerTorchLens.material.color.setHex(color);playerTorchLens.material.emissive.setHex(color);}
-    if(playerTorchSpot)playerTorchSpot.color.setHex(beamColors[beam]||beamColors.warm);
+    if(playerTorchSpot)playerTorchSpot.color.setHex(beamColors[light]||beamColors.warm);
     if(fpBadge)fpBadge.visible=state.loadout.badge!=='none';
   }
   function updateAvatarAppearance(){applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);}
