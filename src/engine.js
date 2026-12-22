@@ -396,7 +396,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       const [gltf,{cloneSkeleton}]=await Promise.all([getCharacterAsset(skin),getGLTFLoaderBundle()]);
       if(rig.externalLoadToken!==token)return;
       const model=cloneSkeleton(gltf.scene);
-      const fitted=normalizeCharacterModel(model,kind==='lobby'?2.42:1.98);
+      const lobbyTargetHeight=window.matchMedia('(max-width: 720px)').matches?1.62:2.42;
+      const fitted=normalizeCharacterModel(model,kind==='lobby'?lobbyTargetHeight:1.98);
       model.traverse(object=>{
         if(object.isMesh){
           object.userData.sawExternalCharacter=true;
@@ -982,7 +983,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(camera){
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
       else{
-        camera.position.set(.65+Math.sin(now*.00022)*.015,1.70,4.25);camera.lookAt(.65,1.18,.55);
+        const mobileShowroom=window.matchMedia('(max-width: 720px)').matches;
+        camera.position.set(.65+Math.sin(now*.00022)*.012,mobileShowroom?1.42:1.70,mobileShowroom?3.95:4.25);
+        camera.lookAt(.65,mobileShowroom?.82:1.18,.55);
         if(prepKeyLight)prepKeyLight.intensity=state.screen==='lobby'?48:0;
         if(prepRimLight)prepRimLight.intensity=state.screen==='lobby'?7.5:0;
         viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
