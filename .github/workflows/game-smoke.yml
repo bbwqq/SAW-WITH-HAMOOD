@@ -47,3 +47,12 @@ jobs:
 
       - name: Test startup, WebGL, menus, and stage entry
         run: node scripts/game-smoke.cjs
+
+      - name: Upload visual test screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saw-with-hamood-visual-smoke
+          path: test-output/
+          if-no-files-found: ignore
+          retention-days: 7
