@@ -253,13 +253,13 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function buildLobbyAvatar(){
     if(lobbyAvatar)scene.remove(lobbyAvatar);
     lobbyRig=createHumanoidRig();lobbyAvatar=lobbyRig.group;lobbyAvatar.position.set(0,0,-1.45);scene.add(lobbyAvatar);
-    avatarParts=lobbyRig.parts;playerTorchSpot=lobbyRig.parts.flashlightSpot;playerTorchTarget=lobbyRig.parts.flashlightTarget;playerTorchLens=lobbyRig.parts.torchLens;playerTorchBody=lobbyRig.parts.torchBody;applyRigLoadout(lobbyRig);
+    avatarParts=lobbyRig.parts;playerTorchSpot=lobbyRig.parts.flashlightSpot;playerTorchTarget=lobbyRig.parts.flashlightTarget;playerTorchLens=lobbyRig.parts.torchLens;playerTorchBody=lobbyRig.parts.torchBody;applyRigLoadout(lobbyRig);document.body.dataset.lobbyAvatar='ready';
   }
   function buildGameAvatar(){
     if(gameAvatar)scene.remove(gameAvatar);
     gameRig=createHumanoidRig();gameAvatar=gameRig.group;gameAvatar.position.set(player.x,0,player.z);gameAvatar.rotation.y=Math.PI;
     gameRig.parts.plinth.visible=false;gameRig.parts.ring.visible=false;gameRig.parts.accent.visible=false;
-    scene.add(gameAvatar);playerTorchSpot=gameRig.parts.flashlightSpot;playerTorchTarget=gameRig.parts.flashlightTarget;playerTorchLens=gameRig.parts.torchLens;playerTorchBody=gameRig.parts.torchBody;applyRigLoadout(gameRig);
+    scene.add(gameAvatar);playerTorchSpot=gameRig.parts.flashlightSpot;playerTorchTarget=gameRig.parts.flashlightTarget;playerTorchLens=gameRig.parts.torchLens;playerTorchBody=gameRig.parts.torchBody;applyRigLoadout(gameRig);document.body.dataset.gameAvatar='ready';
   }
   function updateAvatarAppearance(){applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);}
   function updateSelectedStage(stage){
@@ -601,6 +601,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       }
     }
     viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
+    document.body.dataset.cameraMode='third-person';
+    document.body.dataset.playerPosition=`${player.x.toFixed(2)},${player.z.toFixed(2)}`;
   }
 
   function lookAtTarget(){
@@ -707,8 +709,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     loadoutSound();
   }));
   const avatarDrag=$('avatarDrag');
-  avatarDrag.addEventListener('pointerdown',e=>{e.preventDefault();avatarPointer=e.pointerId;avatarLastX=e.clientX;avatarDrag.setPointerCapture(e.pointerId);});
-  avatarDrag.addEventListener('pointermove',e=>{if(e.pointerId!==avatarPointer)return;const dx=e.clientX-avatarLastX;avatarRotation+=dx*.012;avatarLastX=e.clientX;if(lobbyAvatar)lobbyAvatar.rotation.y=avatarRotation;});
+  avatarDrag.addEventListener('pointerdown',e=>{e.preventDefault();avatarPointer=e.pointerId;avatarLastX=e.clientX;avatarDrag.setPointerCapture(e.pointerId);avatarDrag.dataset.rotation=String(avatarRotation.toFixed(3));});
+  avatarDrag.addEventListener('pointermove',e=>{if(e.pointerId!==avatarPointer)return;const dx=e.clientX-avatarLastX;avatarRotation+=dx*.012;avatarLastX=e.clientX;if(lobbyAvatar)lobbyAvatar.rotation.y=avatarRotation;avatarDrag.dataset.rotation=String(avatarRotation.toFixed(3));});
   function releaseAvatar(e){if(e.pointerId===avatarPointer)avatarPointer=null;}
   avatarDrag.addEventListener('pointerup',releaseAvatar);avatarDrag.addEventListener('pointercancel',releaseAvatar);
   document.addEventListener('pointerdown',()=>{initAudio();if(audioCtx?.state==='suspended')audioCtx.resume();},{once:true});
