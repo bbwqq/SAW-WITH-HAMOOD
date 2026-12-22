@@ -45,6 +45,22 @@ jobs:
           exit 1
       - name: Verify 4-player room flow and authoritative objectives
         run: node server/smoke.test.js
+      - name: Start static browser client
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 > /tmp/tbn-static.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl --silent --fail http://127.0.0.1:4173/ > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/tbn-static.log
+          exit 1
+      - name: Install browser test runner
+        run: |
+          npm init -y
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Verify desktop and mobile browser startup
+        run: node scripts/blacknight-browser-smoke.cjs
       - name: Stop multiplayer server
         if: always()
         run: |
