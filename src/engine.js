@@ -11,7 +11,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     settings: {music:22,sfx:82,voice:85,sensitivity:65,quality:'high'},
     progress: {unlocked:1,completed:[],codeOne:'',codeThree:'',scrap:null,ownedItems:[]},
     selectedStage: 1,
-    loadout: {skin:'prisoner',head:'iron',cap:'tactical',glasses:'tactical',outfit:'tactical',gloves:'black',flashlight:'classic',beamColor:'warm',badge:'none'},
+    loadout: {skin:'prisoner',head:'iron',cap:'tactical',glasses:'tactical',outfit:'tactical',gloves:'black',flashlight:'warm',beamColor:'warm',badge:'none'},
     inventory: [], interactionLocked:false, cameraMode:'thirdPerson'
   };
   const STAGES = {
@@ -37,6 +37,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   let renderer, scene, camera, clock, raycaster, flashlight, flashlightTarget, viewModel, ambient, redLights=[], composer=null, bloomPass=null, postMode="off";
   let lobbyAvatar=null, gameAvatar=null, lobbyRig=null, gameRig=null, avatarPointer=null, avatarLastX=0, avatarRotation=0, avatarParts={};
   let interactionLock=false, lastInteractionAt=0;
+  let dustPoints=null,dustPositions=null,dustVelocity=null;
   let playerTorchSpot=null, playerTorchTarget=null, playerTorchLens=null, playerTorchBody=null;
   let fpGloveMaterial=null, fpSleeveMaterial=null, fpTorchBodyMaterial=null, fpTorchHeadMaterial=null, fpTorchGripMaterial=null, fpLensMaterial=null, fpBadge=null, flashlightFill=null; 
   let tensionBeatSecond=-1;
@@ -71,7 +72,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
 
   const LOADOUT_NAMES = {
     skin:{prisoner:'THE PRISONER',operator:'FIELD OPERATIVE',mechanic:'MAINTENANCE CREW'},
-    head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},cap:{none:'NO CAP',tactical:'TACTICAL CAP',black:'BLACK CAP'},glasses:{none:'NO GLASSES',tactical:'TACTICAL GLASSES',clear:'CLEAR GLASSES'},
+    head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},
     cap:{none:'NO CAP',cap:'TACTICAL CAP'},
     glasses:{none:'NO GLASSES',tactical:'TACTICAL GOGGLES',clear:'CLEAR GLASSES'},
     outfit:{tactical:'TACTICAL VEST',work:'UTILITY SUIT',inmate:'INMATE UNIFORM'},
@@ -242,7 +243,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     p.arms.forEach(a=>{for(const limb of [a.upperArm,a.foreArm]){limb.mesh.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);limb.capA.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);limb.capB.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);}a.glove.material.color.setHex(gloveTone[l.gloves]||gloveTone.black);});
     p.legs.forEach(leg=>{leg.upper.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);leg.lower.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);});
     p.badge.visible=l.badge!=='none';p.badgeSymbol.visible=l.badge!=='none';
-    const beamHex=beam[l.beamColor]||beam.warm;
+    const beamHex=beam[l.flashlight]||beam[l.beamColor]||beam.warm;
     p.torchLensMat.color.setHex(beamHex);p.torchLensMat.emissive.setHex(beamHex);p.flashlightSpot.color.setHex(beamHex);p.softFill.color.setHex(beamHex);
   }
   function buildLobbyAvatar(){
@@ -329,7 +330,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function sphere(parent,x,y,z,r,mat){const mesh=new THREE.Mesh(new THREE.SphereGeometry(r,12,9),mat);mesh.position.set(x,y,z);parent.add(mesh);return mesh;}
   function addCollider(x,z,w,d){colliders.push({x,z,w,d});}
   function addInteractable(mesh,label,action,radius=3.5){mesh.userData.interactLabel=label;mesh.userData.action=action;mesh.userData.range=radius;interactables.push(mesh);return mesh;}
-  function clearWorld(){if(!worldGroup)return;worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});scene.remove(worldGroup);worldGroup=null;colliders=[];interactables=[];stageObjects=[];redLights=[];}
+  function clearWorld(){if(!worldGroup)return;worldGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();});scene.remove(worldGroup);worldGroup=null;colliders=[];interactables=[];stageObjects=[];redLights=[];dustPoints=null;dustPositions=null;dustVelocity=null;}
+  function addDustField(parent){
+    const count=150;dustPositions=new Float32Array(count*3);dustVelocity=new Float32Array(count);
+    for(let i=0;i<count;i++){dustPositions[i*3]=(Math.random()-.5)*10.5;dustPositions[i*3+1]=.25+Math.random()*3.4;dustPositions[i*3+2]=(Math.random()-.5)*9.5;dustVelocity[i]=.10+Math.random()*.24;}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(dustPositions,3));
+    dustPoints=new THREE.Points(geo,new THREE.PointsMaterial({color:0xc7b89f,size:.025,transparent:true,opacity:.23,depthWrite:false,sizeAttenuation:true}));parent.add(dustPoints);
+  }
+  function updateDust(dt,time){if(!dustPoints||!dustPositions||!dustVelocity)return;for(let i=0;i<dustVelocity.length;i++){const k=i*3;dustPositions[k]+=Math.sin(time*.5+i)*dt*.012;dustPositions[k+1]+=dustVelocity[i]*dt;if(dustPositions[k+1]>4){dustPositions[k+1]=.18;dustPositions[k]=(Math.random()-.5)*10.5;dustPositions[k+2]=(Math.random()-.5)*9.5;}}dustPoints.geometry.attributes.position.needsUpdate=true;}
   function makeLamp(parent,x,y,z){
     cylinder(parent,x,y,z,.055,.055,.52,MAT.metal,12);
     const cage=box(parent,x,y-.25,z,.34,.38,.28,MAT.dark);
@@ -396,7 +404,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     // Wall seams / floor drain details.
     for(let x=-5;x<=5;x+=1.25){box(worldGroup,x,2.2,-5.31,.025,4.0,.012,MAT.dark);}
     for(let z=-4.8;z<=4.8;z+=1.2){box(worldGroup,-5.72,.02,z,.015,.025,.8,MAT.metal);}
-    addIndustrialDetails(worldGroup);makeLamp(worldGroup,-3.8,3.9,-2.8);makeLamp(worldGroup,3.7,3.9,1.2);makeLamp(worldGroup,0,4.0,-4.65);
+    addIndustrialDetails(worldGroup);makeLamp(worldGroup,-3.8,3.9,-2.8);makeLamp(worldGroup,3.7,3.9,1.2);makeLamp(worldGroup,0,4.0,-4.65);addDustField(worldGroup);
     // Ceiling pipes.
     for(let x of [-4.7,-4.35])cylinder(worldGroup,x,4.04,0,.075,.075,9,MAT.rust,10,[Math.PI/2,0,0]);
     // Warning graphics as physical sign strips.
@@ -727,11 +735,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       else{
         camera.position.set(0,1.72,3.85);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;
         viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
-        if(playerTorchSpot)playerTorchSpot.intensity=state.screen==='lobby'?18:0;
+        if(playerTorchSpot)playerTorchSpot.intensity=0;
+        if(lobbyRig?.parts?.flashlightSpot)lobbyRig.parts.flashlightSpot.intensity=state.screen==='lobby'?18:0;
+        if(gameRig?.parts?.flashlightSpot)gameRig.parts.flashlightSpot.intensity=0;
         if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible){lobbyAvatar.rotation.y=avatarRotation;const idle=Math.sin(now*.0021)*.018;if(lobbyRig?.parts?.torso)lobbyRig.parts.torso.position.y=1.34+idle;if(lobbyRig?.parts?.head)lobbyRig.parts.head.position.y=2.03+idle;}}
         if(gameAvatar)gameAvatar.visible=false;
       }
-      for(const l of redLights)l.light.intensity=4.4+Math.sin(now*.003+l.phase)*.48;
+      for(const l of redLights){const pulse=Math.max(0,Math.sin(now*.0034+l.phase));l.light.intensity=.55+4.9*Math.pow(pulse,2.6);}
+      updateDust(dt,now/1000);
     }
     if(scene&&renderer){try{if(composer)composer.render();else renderer.render(scene,camera);}catch(err){console.error('Render error',err);}}
   }
