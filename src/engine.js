@@ -15,10 +15,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     inventory: [], interactionLocked:false, cameraMode:'thirdPerson'
   };
   const STAGES = {
-    1:{name:'الزنزانة المغلقة',time:90,brief:'الباب محكم الإغلاق. فتّش الزنزانة، التقط المفتاح المعدني، وافحص العلامات الثلاث قبل محاولة فك القفل.',objective:'ابحث عن المفتاح، واقرأ العلامات الثلاث، ثم افتح القفل.',intro:'لا تلمس لوحة القفل قبل فحص العلامات. هناك ثلاث إشارات متناثرة في الزنزانة، والمفتاح ليس بعيداً.'},
-    2:{name:'غرفة التروس',time:120,brief:'الرهينة داخل القفص. أوقف الآلة بسحب الرافعات حسب الترتيب 3 ثم 1 ثم 2. أي خطأ يعيد الآلية إلى البداية.',objective:'راقب التروس واسحب الرافعات بالترتيب 3 ← 1 ← 2، ثم افتح القفص.',intro:'الغرفة أخطر مما تبدو. راقب اتجاه أسنان التروس واستنتج الرافعة الأولى؛ أي ترتيب خاطئ سيعيد الآلية.'},
-    3:{name:'ممر الفخاخ',time:150,brief:'اجمع ثلاث بطاريات موزعة في الممر، ثم شغّل لوحة الكهرباء وافتح البوابة لإنقاذ الرهينة.',objective:'اجمع 3 بطاريات ثم شغّل لوحة الكهرباء وافتح البوابة.',intro:'الكشاف هو عينك في الظلام. راقب البطارية واجمع مصادر الطاقة الثلاثة.'},
-    4:{name:'الغرفة الرئيسية',time:180,brief:'الاختبار الأخير. أدخل الشيفرة المجمعة من الاختبارات السابقة 417583 في لوحة الباب ثم اهرب.',objective:'أدخل الرمز المجمع 417583 في لوحة الخروج.',intro:'كل ما تعلمته يقود إلى هذه اللحظة. استخدم شيفرة المرحلتين السابقتين.'}
+    1:{name:'الزنزانة المغلقة',time:78,brief:'الباب محكم الإغلاق. فتّش الزنزانة، التقط المفتاح المعدني، وافحص العلامات الثلاث قبل محاولة فك القفل.',objective:'ابحث عن المفتاح، واقرأ العلامات الثلاث، ثم افتح القفل.',intro:'لا تلمس لوحة القفل قبل فحص العلامات. هناك ثلاث إشارات متناثرة في الزنزانة، والمفتاح ليس بعيداً.'},
+    2:{name:'غرفة التروس',time:100,brief:'الرهينة داخل القفص. أوقف الآلة بسحب الرافعات حسب الترتيب 3 ثم 1 ثم 2. أي خطأ يعيد الآلية إلى البداية.',objective:'راقب التروس واسحب الرافعات بالترتيب 3 ← 1 ← 2، ثم افتح القفص.',intro:'الغرفة أخطر مما تبدو. راقب اتجاه أسنان التروس واستنتج الرافعة الأولى؛ أي ترتيب خاطئ سيعيد الآلية.'},
+    3:{name:'ممر الفخاخ',time:125,brief:'اجمع ثلاث بطاريات موزعة في الممر، ثم شغّل لوحة الكهرباء وافتح البوابة لإنقاذ الرهينة.',objective:'اجمع 3 بطاريات ثم شغّل لوحة الكهرباء وافتح البوابة.',intro:'الكشاف هو عينك في الظلام. راقب البطارية واجمع مصادر الطاقة الثلاثة.'},
+    4:{name:'الغرفة الرئيسية',time:150,brief:'الاختبار الأخير. أدخل الشيفرة المجمعة من الاختبارات السابقة 417583 في لوحة الباب ثم اهرب.',objective:'أدخل الرمز المجمع 417583 في لوحة الخروج.',intro:'كل ما تعلمته يقود إلى هذه اللحظة. استخدم شيفرة المرحلتين السابقتين.'}
   };
   const progressKey = 'saw_with_hamood_progress_v2';
   const settingsKey = 'saw_with_hamood_settings_v2';
@@ -35,7 +35,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   state.unlocked = Math.max(1,Math.min(4,Number(state.progress.unlocked)||1));
 
   let renderer, scene, camera, clock, raycaster, flashlight, flashlightTarget, viewModel, ambient, redLights=[], composer=null, bloomPass=null, postMode="off";
-  let lobbyAvatar=null, avatarPointer=null, avatarLastX=0, avatarRotation=0, avatarParts={};
+  let lobbyAvatar=null, gameAvatar=null, lobbyRig=null, gameRig=null, avatarPointer=null, avatarLastX=0, avatarRotation=0, avatarParts={};
+  let interactionLock=false, lastInteractionAt=0;
   let playerTorchSpot=null, playerTorchTarget=null, playerTorchLens=null, playerTorchBody=null;
   let fpGloveMaterial=null, fpSleeveMaterial=null, fpTorchBodyMaterial=null, fpTorchHeadMaterial=null, fpTorchGripMaterial=null, fpLensMaterial=null, fpBadge=null, flashlightFill=null; 
   let tensionBeatSecond=-1;
@@ -64,7 +65,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
 
   const LOADOUT_NAMES = {
     skin:{prisoner:'THE PRISONER',operator:'FIELD OPERATIVE',mechanic:'MAINTENANCE CREW'},
-    head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},
+    head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},cap:{none:'NO CAP',tactical:'TACTICAL CAP',black:'BLACK CAP'},glasses:{none:'NO GLASSES',tactical:'TACTICAL GLASSES',clear:'CLEAR GLASSES'},
     cap:{none:'NO CAP',cap:'TACTICAL CAP'},
     glasses:{none:'NO GLASSES',tactical:'TACTICAL GOGGLES',clear:'CLEAR GLASSES'},
     outfit:{tactical:'TACTICAL VEST',work:'UTILITY SUIT',inmate:'INMATE UNIFORM'},
@@ -172,50 +173,107 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     avatarParts.badgeSymbol.material.color.setHex(badge==='hazard'?0x171512:0xe9ddc8);
     applyLoadoutToViewModel();
   }
-  function buildLobbyAvatar(){
-    if(lobbyAvatar){scene.remove(lobbyAvatar);}
-    lobbyAvatar=new THREE.Group();lobbyAvatar.position.set(0,0,-1.45);scene.add(lobbyAvatar);
-    const makeMat=(color,roughness=.82,metalness=.08)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
-    const bodyMat=makeMat(0x59584e,.92),skinMat=makeMat(0x9a806a,.82),vestMat=makeMat(0x293631,.9);
-    const gloveMat=makeMat(0x202326,.93),ironMat=makeMat(0x929998,.56,.72),badgeMat=makeMat(0xb63a40,.62,.18);
-    const body=box(lobbyAvatar,0,1.12,0,.68,.9,.36,bodyMat);
-    const vest=box(lobbyAvatar,0,1.18,.205,.62,.72,.075,vestMat);
-    box(lobbyAvatar,0,.68,.205,.58,.12,.08,MAT.dark);
-    const legs=[];
-    for(const x of [-.19,.19]){const leg=box(lobbyAvatar,x,.34,0,.25,.68,.31,makeMat(0x252729,.96));legs.push(leg);box(lobbyAvatar,x,.09,-.035,.29,.16,.46,MAT.dark);box(lobbyAvatar,x,.44,.17,.24,.24,.07,makeMat(0x3b3b37,.85,.12));}
-    const arms=[],gloves=[];
-    for(const x of [-.48,.48]){
-      const arm=cylinder(lobbyAvatar,x,1.18,0,.105,.12,.78,vestMat,14,[0,0,x<0?-.12:.12]);arms.push(arm);
-      const hand=sphere(lobbyAvatar,x, .73,.02,.11,gloveMat);gloves.push(hand);
-    }
-    const head=sphere(lobbyAvatar,0,2.02,0,.25,skinMat);head.scale.set(.86,1.12,.9);
-    const mask=box(lobbyAvatar,0,1.99,.205,.33,.19,.055,ironMat);
-    const maskEmblem=sphere(lobbyAvatar,0,2.0,.245,.045,makeMat(0x24282a,.7,.3));
-    const cap=cylinder(lobbyAvatar,0,2.27,0,.26,.27,.09,makeMat(0x222729,.78,.12),24);
-    const capBrim=box(lobbyAvatar,0,2.24,.17,.34,.045,.23,MAT.dark);
-    const goggles=new THREE.Group();lobbyAvatar.add(goggles);const goggleLenses=[];
-    const goggleMat=makeMat(0x202729,.34,.74),lensMat=makeMat(0x293a40,.18,.28);
-    for(const x of [-.105,.105]){const rim=new THREE.Mesh(new THREE.TorusGeometry(.085,.014,8,24),goggleMat);rim.position.set(x,2.045,.245);goggles.add(rim);const lens=sphere(goggles,x,2.045,.242,.073,lensMat);lens.scale.set(1,1,.18);goggleLenses.push(lens);}
-    box(goggles,0,2.045,.245,.08,.025,.025,goggleMat);box(goggles,0,2.05,-.01,.42,.045,.035,goggleMat);
-    const badge=box(lobbyAvatar,.22,1.38,.252,.13,.16,.045,badgeMat);
-    const badgeSymbol=box(lobbyAvatar,.22,1.38,.28,.065,.07,.02,makeMat(0xe9ddc8,.5,.2));
-    const plinth=cylinder(lobbyAvatar,0,.03,0,.72,.78,.14,makeMat(0x383a3b,.46,.72),36);
-    const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,8,48),makeMat(0xb28758,.38,.66));ring.rotation.x=Math.PI/2;ring.position.y=.11;lobbyAvatar.add(ring);
-    box(lobbyAvatar,0,.78,.205,.61,.105,.10,makeMat(0x171a19,.82,.25));
-    for(const x of [-.22,-.08,.08,.22])box(lobbyAvatar,x,.78,.27,.07,.13,.06,makeMat(0x55504a,.54,.66));
-    const flashlightRig=new THREE.Group();flashlightRig.position.set(.51,.83,-.23);lobbyAvatar.add(flashlightRig);
-    const torchMat=makeMat(0x687174,.48,.82),torchGripMat=makeMat(0x252a2c,.88,.18);
-    playerTorchBody=cylinder(flashlightRig,0,0,-.18,.052,.056,.42,torchMat,22,[Math.PI/2,0,0]);
-    cylinder(flashlightRig,0,0,-.01,.058,.058,.15,torchGripMat,18,[Math.PI/2,0,0]);cylinder(flashlightRig,0,0,-.40,.09,.065,.12,torchMat,24,[Math.PI/2,0,0]);
-    playerTorchLens=new THREE.Mesh(new THREE.CircleGeometry(.066,24),new THREE.MeshStandardMaterial({color:0xffd6a2,emissive:0xffd6a2,emissiveIntensity:1.8,metalness:.05,roughness:.2}));playerTorchLens.position.set(0,0,-.466);flashlightRig.add(playerTorchLens);
-    const torchRings=new THREE.Mesh(new THREE.TorusGeometry(.073,.009,8,24),torchMat);torchRings.position.set(0,0,-.466);flashlightRig.add(torchRings);
-    playerTorchTarget=new THREE.Object3D();playerTorchTarget.position.set(.51,.83,-5.2);lobbyAvatar.add(playerTorchTarget);
-    playerTorchSpot=new THREE.SpotLight(0xffd6a2,38,28,Math.PI/7,.42,1.25);playerTorchSpot.position.set(.51,.83,-.42);playerTorchSpot.castShadow=true;playerTorchSpot.shadow.mapSize.set(1024,1024);playerTorchSpot.target=playerTorchTarget;lobbyAvatar.add(playerTorchSpot);
-    const accent= new THREE.PointLight(0xb78658,2.8,5,1.8);accent.position.set(0,2.5,.8);lobbyAvatar.add(accent);
-    const topLight=new THREE.SpotLight(0xc6d1d7,22,10,Math.PI/4,.45,1.4);topLight.position.set(1.7,4.6,2.2);topLight.target.position.set(0,1.15,-1.45);scene.add(topLight);scene.add(topLight.target);
-    avatarParts={body,vest,arms,gloves,legs,head,mask,maskEmblem,cap,capBrim,goggles,goggleLenses,badge,badgeSymbol,plinth,ring,flashlightRig};
-    updateAvatarAppearance();
+  function makeLimb(parent,a,b,radius,mat){
+    const av=new THREE.Vector3(...a),bv=new THREE.Vector3(...b),delta=bv.clone().sub(av);
+    const length=delta.length(),mesh=new THREE.Mesh(new THREE.CylinderGeometry(radius*.82,radius,length,14),mat);
+    mesh.position.copy(av).add(bv).multiplyScalar(.5);
+    mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize());
+    mesh.castShadow=mesh.receiveShadow=true;parent.add(mesh);
+    const capA=new THREE.Mesh(new THREE.SphereGeometry(radius,12,10),mat),capB=capA.clone();
+    capA.position.copy(av);capB.position.copy(bv);capA.castShadow=capB.castShadow=true;parent.add(capA,capB);
+    return {mesh,capA,capB};
   }
+  function createHumanoidRig(){
+    const group=new THREE.Group();
+    const mat=(color,roughness=.82,metalness=.04)=>new THREE.MeshStandardMaterial({color,roughness,metalness});
+    const jacketMat=mat(0x26302d,.91),pantsMat=mat(0x303238,.94),skinMat=mat(0x9a806b,.8);
+    const gloveMat=mat(0x202326,.92),bootMat=mat(0x17191b,.82,.18),armorMat=mat(0x4c5553,.68,.28);
+    const maskMat=mat(0x969b98,.52,.72),badgeMat=mat(0xb63a40,.55,.2),darkMat=mat(0x111416,.72,.25);
+    const glassMat=new THREE.MeshPhysicalMaterial({color:0x6e8997,roughness:.18,metalness:.45,transparent:true,opacity:.72});
+    const sm=(parent,x,y,z,scale,material)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),material);m.position.set(x,y,z);m.scale.set(...scale);m.castShadow=m.receiveShadow=true;parent.add(m);return m;};
+    const legs=[],arms=[];
+    for(const side of [-1,1]){
+      const x=side*.19;
+      const upper=makeLimb(group,[x,.43,0],[x,.88,0],.145,pantsMat);
+      const lower=makeLimb(group,[x,.12,.015],[x,.48,0],.115,pantsMat);
+      const knee=sm(group,x,.48,.13,[.145,.12,.08],armorMat);
+      const boot=box(group,x,.09,.075,.29,.17,.45,bootMat),sole=box(group,x,.035,.08,.30,.045,.46,darkMat);
+      legs.push({upper,lower,knee,boot,sole});
+      const shoulder=[side*.34,1.48,0],elbow=[side*.47,1.12,.02],wrist=[side*.46,.82,.13];
+      const upperArm=makeLimb(group,shoulder,elbow,.115,jacketMat),foreArm=makeLimb(group,elbow,wrist,.095,armorMat);
+      const glove=sm(group,wrist[0],wrist[1]-.035,wrist[2]+.045,[.105,.10,.12],gloveMat);
+      const shoulderPad=sm(group,side*.34,1.47,.05,[.17,.13,.17],armorMat);
+      arms.push({upperArm,foreArm,glove,shoulderPad});
+    }
+    const pelvis=sm(group,0,.91,0,[.34,.25,.25],pantsMat);
+    const torso=sm(group,0,1.34,0,[.39,.55,.27],jacketMat);
+    const chest=box(group,0,1.38,.215,.54,.59,.105,armorMat);
+    const centerZip=box(group,0,1.37,.273,.018,.47,.012,maskMat);
+    const strapL=box(group,-.20,1.45,.28,.075,.60,.035,darkMat);strapL.rotation.z=-.17;
+    const strapR=box(group,.20,1.45,.28,.075,.60,.035,darkMat);strapR.rotation.z=.17;
+    const pouchL=box(group,-.16,1.20,.31,.16,.17,.075,darkMat),pouchR=box(group,.16,1.20,.31,.16,.17,.075,darkMat);
+    const belt=box(group,0,.98,.22,.58,.09,.12,bootMat),buckle=box(group,0,.98,.29,.10,.10,.035,armorMat);
+    cylinder(group,0,1.78,0,.105,.105,.18,skinMat,16);
+    const head=sm(group,0,2.03,0,[.235,.29,.22],skinMat),hair=sm(group,0,2.19,-.025,[.25,.19,.24],darkMat),fringe=sm(group,0,2.13,.16,[.22,.10,.09],darkMat);
+    const earL=sm(group,-.235,2.02,0,[.055,.08,.055],skinMat),earR=sm(group,.235,2.02,0,[.055,.08,.055],skinMat);
+    const nose=sm(group,0,2.01,.218,[.035,.055,.045],skinMat),eyeL=sm(group,-.083,2.075,.187,[.026,.018,.012],darkMat),eyeR=sm(group,.083,2.075,.187,[.026,.018,.012],darkMat);
+    const maskGroup=new THREE.Group();group.add(maskGroup);
+    const mask=box(maskGroup,0,1.99,.215,.34,.16,.045,maskMat);for(let i=-2;i<=2;i++)box(maskGroup,i*.045,1.98,.244,.012,.055,.009,darkMat);
+    const capGroup=new THREE.Group();group.add(capGroup);
+    cylinder(capGroup,0,2.29,0,.205,.22,.20,darkMat,20);box(capGroup,0,2.235,.15,.34,.035,.25,darkMat);box(capGroup,0,2.26,.02,.40,.035,.36,armorMat);
+    const glassesGroup=new THREE.Group();group.add(glassesGroup);
+    const glassL=box(glassesGroup,-.078,2.075,.205,.11,.075,.025,glassMat),glassR=box(glassesGroup,.078,2.075,.205,.11,.075,.025,glassMat);
+    box(glassesGroup,0,2.075,.22,.055,.018,.025,armorMat);box(glassesGroup,-.17,2.075,.06,.15,.018,.025,darkMat);box(glassesGroup,.17,2.075,.06,.15,.018,.025,darkMat);
+    const badge=box(group,.22,1.47,.287,.13,.15,.035,badgeMat),badgeSymbol=box(group,.22,1.47,.31,.055,.075,.015,maskMat);
+    const flashlightGroup=new THREE.Group();flashlightGroup.position.set(.46,.81,.18);group.add(flashlightGroup);
+    const torchBodyMat=mat(0x78807e,.62,.72),torchHeadMat=mat(0x596163,.48,.82),torchLensMat=new THREE.MeshStandardMaterial({color:0xffd58b,emissive:0xffd58b,emissiveIntensity:1.5,roughness:.16,metalness:.12});
+    cylinder(flashlightGroup,0,0,.18,.065,.065,.42,torchBodyMat,20,[Math.PI/2,0,0]);
+    cylinder(flashlightGroup,0,0,.39,.105,.08,.16,torchHeadMat,24,[Math.PI/2,0,0]);
+    cylinder(flashlightGroup,0,0,.49,.078,.078,.025,torchLensMat,24,[Math.PI/2,0,0]);
+    for(let j=0;j<3;j++)cylinder(flashlightGroup,0,0,.08+j*.095,.071,.071,.025,armorMat,20,[Math.PI/2,0,0]);
+    const flashlightSpot=new THREE.SpotLight(0xfff0d7,0,19,Math.PI/7,.48,1.2);
+    flashlightSpot.position.set(.46,.82,.58);flashlightSpot.castShadow=true;flashlightSpot.shadow.mapSize.set(512,512);
+    const flashlightTarget=new THREE.Object3D();flashlightTarget.position.set(.46,.76,8.5);
+    group.add(flashlightSpot,flashlightTarget);flashlightSpot.target=flashlightTarget;
+    const softFill=new THREE.PointLight(0xffe0ba,0,4,1.8);softFill.position.set(.46,.8,.45);group.add(softFill);
+    const plinth=cylinder(group,0,.025,0,.66,.72,.12,mat(0x282a2a,.48,.65),36);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.68,.014,8,60),mat(0xb28758,.35,.72));ring.rotation.x=Math.PI/2;ring.position.y=.095;group.add(ring);
+    const accent=new THREE.PointLight(0xb78658,2.1,5,1.8);accent.position.set(0,2.55,.75);group.add(accent);
+    return {group,parts:{torso,pelvis,chest,strapL,strapR,pouchL,pouchR,arms,legs,head,hair,fringe,maskGroup,mask,capGroup,glassesGroup,badge,badgeSymbol,flashlightGroup,flashlightSpot,flashlightTarget,softFill,torchBodyMat,torchHeadMat,torchLensMat,plinth,ring,accent,eyeL,eyeR,nose}};
+  }
+  function applyRigLoadout(rig){
+    if(!rig)return;const p=rig.parts,l=state.loadout;
+    const skinTone={prisoner:0x9a806b,operator:0x987a67,mechanic:0xa98569};
+    const jacketTone={tactical:0x26302d,work:0x78512d,inmate:0x615b51};
+    const pantTone={prisoner:0x303238,operator:0x202d34,mechanic:0x39302a};
+    const gloveTone={black:0x202326,brown:0x765039,red:0x8c2529};
+    const beam={warm:0xffd9a0,cool:0xe5f5ff,red:0xff303b,blue:0x4f91ff,yellow:0xffc34c};
+    p.torso.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);
+    p.chest.material.color.setHex(l.outfit==='work'?0x956330:l.outfit==='inmate'?0x746b5d:0x4c5553);
+    p.pelvis.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);
+    p.head.material.color.setHex(skinTone[l.skin]||skinTone.prisoner);
+    p.hair.material.color.setHex(l.skin==='operator'?0x1b1b20:l.skin==='mechanic'?0x6b4a2f:0x24201d);
+    p.maskGroup.visible=l.head!=='bare';p.mask.material.color.setHex(l.head==='iron'?0x969b98:0x2a2927);
+    p.capGroup.visible=l.cap!=='none';p.capGroup.children.forEach(o=>{if(o.material)o.material.color.setHex(l.cap==='tactical'?0x3a4842:0x17191b);});
+    p.glassesGroup.visible=l.glasses!=='none';p.glassesGroup.children.forEach(o=>{if(o.material){o.material.color.setHex(l.glasses==='clear'?0x94b4c5:0x15232c);if(l.glasses==='clear')o.material.opacity=.35;}});
+    p.arms.forEach(a=>{for(const limb of [a.upperArm,a.foreArm]){limb.mesh.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);limb.capA.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);limb.capB.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);}a.glove.material.color.setHex(gloveTone[l.gloves]||gloveTone.black);});
+    p.legs.forEach(leg=>{leg.upper.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);leg.lower.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);});
+    p.badge.visible=l.badge!=='none';p.badgeSymbol.visible=l.badge!=='none';
+    const beamHex=beam[l.beamColor]||beam.warm;
+    p.torchLensMat.color.setHex(beamHex);p.torchLensMat.emissive.setHex(beamHex);p.flashlightSpot.color.setHex(beamHex);p.softFill.color.setHex(beamHex);
+  }
+  function buildLobbyAvatar(){
+    if(lobbyAvatar)scene.remove(lobbyAvatar);
+    lobbyRig=createHumanoidRig();lobbyAvatar=lobbyRig.group;lobbyAvatar.position.set(0,0,-1.45);scene.add(lobbyAvatar);
+    avatarParts=lobbyRig.parts;applyRigLoadout(lobbyRig);
+  }
+  function buildGameAvatar(){
+    if(gameAvatar)scene.remove(gameAvatar);
+    gameRig=createHumanoidRig();gameAvatar=gameRig.group;gameAvatar.position.set(player.x,0,player.z);gameAvatar.rotation.y=Math.PI;
+    gameRig.parts.plinth.visible=false;gameRig.parts.ring.visible=false;gameRig.parts.accent.visible=false;
+    scene.add(gameAvatar);applyRigLoadout(gameRig);
+  }
+  function updateAvatarAppearance(){applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);}
   function updateSelectedStage(stage){
     state.selectedStage=Math.max(1,Math.min(Number(state.progress.unlocked)||1,Number(stage)||1));
     try{localStorage.setItem(selectedStageKey,String(state.selectedStage));}catch{}
