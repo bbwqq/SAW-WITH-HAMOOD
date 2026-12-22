@@ -21,6 +21,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   const settingsKey = 'saw_with_hamood_settings_v2';
   try { Object.assign(state.progress, JSON.parse(localStorage.getItem(progressKey) || '{}')); } catch {}
   try { Object.assign(state.settings, JSON.parse(localStorage.getItem(settingsKey) || '{}')); } catch {}
+  if (state.settings.quality !== 'low') state.settings.quality = 'high';
   state.unlocked = Math.max(1,Math.min(4,Number(state.progress.unlocked)||1));
 
   let renderer, scene, camera, clock, raycaster, flashlight, flashlightTarget, viewModel, ambient, redLights=[], composer=null, bloomPass=null, postMode="off";
