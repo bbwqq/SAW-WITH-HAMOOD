@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const BUILD = '05.4-third-person-release';
+const BUILD = '06.0-high-detail-lobby';
 const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
 
 function secondsFromClock(value) {
@@ -12,7 +12,9 @@ function secondsFromClock(value) {
 
 function verifyKeyAndCameraSource() {
   const source = fs.readFileSync('src/engine.js', 'utf8');
-  assert(source.includes('function createHumanoidRig()'), '3D humanoid rig is missing');
+  assert(source.includes('function createHumanoidRig()'), '3D humanoid fallback rig is missing');
+  assert(source.includes('function loadExternalCharacter'), 'High-detail GLB character loader is missing');
+  assert(source.includes('military-male-01.glb') && source.includes('military-female-02.glb'), 'PBR male/female game character assets are missing');
   assert(source.includes('function buildGameAvatar()'), 'Third-person game avatar builder is missing');
   assert(source.includes("camera.lookAt(player.x-Math.sin(yaw)*.55"), 'Third-person follow camera is missing');
   assert(source.includes('new THREE.TorusGeometry(.105,.024,10,32)'), 'Antique key ring mesh is missing');
@@ -109,12 +111,16 @@ function verifyKeyAndCameraSource() {
       await page.locator('#enterLobby').click();
     }
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
+    await page.waitForFunction(() => ['high-detail','fallback'].includes(document.body.dataset.lobbyCharacter), null, {timeout:25000});
+    assert.equal(await page.locator('body').getAttribute('data-lobby-character'),'high-detail',label + ' high-detail PBR lobby model failed to load');
     assert.equal(await page.locator('.prep-profile').count(), 1, label + ' profile column missing');
     assert.equal(await page.locator('.prep-showroom').count(), 1, label + ' character showroom column missing');
     assert.equal(await page.locator('.wardrobe-panel').count(), 1, label + ' wardrobe column missing');
     assert.equal(await page.locator('.prep-bottom-bar').count(), 1, label + ' bottom action bar missing');
     assert.equal(await page.locator('.wardrobe-tab').count(), 5, label + ' should show five wardrobe tabs');
     assert.equal(await page.locator('.wardrobe-item[data-slot="flashlight"]').count(), 5, label + ' should show five flashlight colours');
+    const optionHeight=await page.locator('.wardrobe-item').first().evaluate(el=>el.getBoundingClientRect().height);
+    assert(optionHeight<=40,label+' wardrobe option rows are still too large: '+optionHeight+'px');
     assert.equal(await page.locator('.wardrobe-item[data-slot="cap"]').count(), 3, label + ' should show cap options');
     assert.equal(await page.locator('.wardrobe-item[data-slot="glasses"]').count(), 3, label + ' should show eyewear options');
     assert.equal(await page.locator('#avatarDrag').count(), 1, label + ' character rotation surface missing');
@@ -190,6 +196,8 @@ function verifyKeyAndCameraSource() {
     await page.waitForFunction(() => document.querySelector('#modalRoot')?.classList.contains('active'));
     assert.equal(await page.locator('body').getAttribute('data-camera-mode'),'third-person',label + ' stage did not set third-person camera mode');
     assert.equal(await page.locator('body').getAttribute('data-game-avatar'),'ready',label + ' third-person game avatar not created');
+    await page.waitForFunction(() => ['high-detail','fallback'].includes(document.body.dataset.gameCharacter), null, {timeout:25000});
+    assert.equal(await page.locator('body').getAttribute('data-game-character'),'high-detail',label + ' high-detail PBR player model failed to load inside the stage');
     await page.screenshot({ path: output + '/' + label + '-stage-brief.png' });
 
     await page.locator('#briefStart').click();
