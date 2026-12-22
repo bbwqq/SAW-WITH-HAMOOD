@@ -562,6 +562,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     state.settings.quality=level;
     const ratio=level==='low'?.78:level==='high'?Math.min(window.devicePixelRatio||1,2):Math.min(window.devicePixelRatio||1,1.25);
     renderer?.setPixelRatio(ratio);
+    document.body.dataset.graphicsQuality=level;
+    document.body.dataset.rendererPixelRatio=String(ratio);
     if(scene)scene.fog.density=level==='low'?.034:level==='high'?.021:.026;
     if(renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=level==='high'?1.48:1.22;renderer.shadowMap.enabled=level!=='low';}
     if(level==='high'){if(postMode==='off')enableBloom();}else if(composer){composer.dispose();composer=null;bloomPass=null;postMode='off';}
@@ -589,6 +591,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       player.z+Math.cos(yaw)*distance-Math.sin(yaw)*side
     );
     camera.lookAt(player.x-Math.sin(yaw)*.55,1.38-pitch*.35,player.z-Math.cos(yaw)*.55);
+    document.body.dataset.cameraMode='third-person';document.body.dataset.cameraYaw=yaw.toFixed(3);
     if(gameAvatar){
       gameAvatar.position.set(player.x,Math.sin(t*2.1)*.014,player.z);
       gameAvatar.rotation.y=Math.PI+yaw;
