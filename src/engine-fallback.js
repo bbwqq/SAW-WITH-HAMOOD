@@ -489,8 +489,9 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   }
   function winStage(){
     cancelTimers();const wasCompleted=(state.progress.completed||[]).includes(state.stage);state.phase='won';state.progress.completed=Array.from(new Set([...(state.progress.completed||[]),state.stage]));state.progress.unlocked=Math.max(state.progress.unlocked||1,Math.min(4,state.stage+1));state.unlocked=state.progress.unlocked;
-    if(state.stage===1)state.progress.codeOne='417';if(state.stage===3)state.progress.codeThree='583';saveProgress();updateLoadoutUI();sfx(660,.32,'triangle');
+    if(state.stage===1)state.progress.codeOne='417';if(state.stage===3)state.progress.codeThree='583';
     if(!wasCompleted)state.progress.scrap=(state.progress.scrap||0)+25;
+    saveProgress();updateLoadoutUI();sfx(660,.32,'triangle');
     const next=state.stage<4?`<button id="nextStage" class="btn primary">المرحلة التالية</button>`:'<button id="returnLobby" class="btn primary">العودة إلى اللوبي</button>';
     $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel" style="text-align:center"><div class="eyebrow">TEST CLEARED</div><h2 style="color:#d6b98f;font-size:32px">نجحت في الاختبار</h2><p>الوقت المتبقي: ${formatTime(state.seconds)}</p><p>تم حفظ تقدمك وفتح المرحلة التالية.</p><div class="modal-actions">${next}<button id="retryStage" class="btn secondary">إعادة المرحلة</button></div></div>`;
     $('nextStage')?.addEventListener('click',()=>{$('modalRoot').classList.remove('active');stageBrief(state.stage+1);});$('returnLobby')?.addEventListener('click',()=>{$('modalRoot').classList.remove('active');$('gameUI').classList.remove('active');showScreen('lobby');});$('retryStage').onclick=()=>{$('modalRoot').classList.remove('active');stageBrief(state.stage);};
