@@ -102,7 +102,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     $('playerScrap') && ($('playerScrap').textContent=String(state.progress.scrap||0).padStart(2,'0'));
     const owned=state.progress.ownedItems||[];
     document.querySelectorAll('.wardrobe-item[data-slot="badge"]').forEach(el=>{
-      const badge=el.dataset.value,price=badge==='saw'?50:badge==='hazard'?100:0;
+      const badge=el.dataset.value,price=badge==='saw'?50:badge==='hazard'?50:0;
       const locked=badge!=='none'&&!owned.includes(badge);
       el.disabled=locked;el.classList.toggle('locked',locked);
       const small=el.querySelector('small');
