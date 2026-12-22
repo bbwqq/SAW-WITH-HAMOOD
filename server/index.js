@@ -37,17 +37,34 @@ function updateProfile(client,profile={}){
 function enterRoom(ws,room,client){
  if(room.players.size>=MAX_PLAYERS)return fail(ws,'الغرفة ممتلئة (4/4)');
  if(room.players.has(client.id))return;
- room.players.set(client.id,{...client,ready:false,host:room.hostId===client.id,position:{x:0,z:5.2,yaw:0},down:false});
+ room.players.set(client.id,{...client,ready:false,host:room.hostId===client.id,position:{x:0,z:5.2,yaw:0},down:false,lastMoveAt:now()});
  client.roomCode=room.code;
  const joined={type:'joined',playerId:client.id,isHost:room.hostId===client.id,room:snapshot(room,client.id)};
  send(ws,joined);publishRoom(room);
 }
-function safePosition(value,previous){
- const x=Number(value?.x),z=Number(value?.z),yaw=Number(value?.yaw);
+function serverBlocked(x,z,room,radius=.28){
+ if(x < -5.45+radius || x > 5.45-radius || z < -11.2+radius || z > 11.5-radius)return true;
+ const blockers=[{x:-4.85,z:-2.6,hw:.78,hd:.46},{x:4.9,z:2.5,hw:.7,hd:.62}];
+ if(!room.doorOpened)blockers.push({x:-3.2,z:-5.8,hw:.9,hd:.18});
+ if(room.settings.stage===2){
+  for(const z0 of [-3.7,-5.75,-7.8])blockers.push({x:-5.05,z:z0,hw:.58,hd:.92});
+  blockers.push({x:4.82,z:-8.7,hw:.68,hd:.56},{x:0,z:-6.1,hw:.85,hd:1.2});
+ }
+ if(room.settings.stage===5){
+  for(const side of [-1,1])for(const z0 of [-8.2,-4.7,-1.2])blockers.push({x:side*4.72,z:z0,hw:.68,hd:.82});
+ }
+ for(const c of blockers){const px=Math.max(c.x-c.hw,Math.min(x,c.x+c.hw)),pz=Math.max(c.z-c.hd,Math.min(z,c.z+c.hd));if((x-px)*(x-px)+(z-pz)*(z-pz)<radius*radius)return true}
+ return false;
+}
+function safePosition(value,player,room,timestamp=now()){
+ const previous=player.position||{x:0,z:5.2,yaw:0},x=Number(value?.x),z=Number(value?.z),yaw=Number(value?.yaw);
  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return previous;
- const dx=x-previous.x,dz=z-previous.z,dist=Math.hypot(dx,dz),max=.42;
- if(dist>max){const s=max/dist;return {x:previous.x+dx*s,z:previous.z+dz*s,yaw:Math.max(-Math.PI*4,Math.min(Math.PI*4,yaw))}}
- return {x:Math.max(-5.45,Math.min(5.45,x)),z:Math.max(-11.2,Math.min(11.5,z)),yaw:Math.max(-Math.PI*4,Math.min(Math.PI*4,yaw))};
+ const elapsed=Math.max(.04,Math.min(.25,(timestamp-(player.lastMoveAt||timestamp))/1000));
+ const dx=x-previous.x,dz=z-previous.z,dist=Math.hypot(dx,dz),maxDistance=4.25*elapsed+.18,scale=dist>maxDistance?maxDistance/dist:1;
+ let nextX=Math.max(-5.45,Math.min(5.45,previous.x+dx*scale)),nextZ=Math.max(-11.2,Math.min(11.5,previous.z+dz*scale));
+ if(serverBlocked(nextX,previous.z,room))nextX=previous.x;
+ if(serverBlocked(nextX,nextZ,room))nextZ=previous.z;
+ return {x:nextX,z:nextZ,yaw:Math.max(-Math.PI*4,Math.min(Math.PI*4,yaw))};
 }
 function handle(ws,msg){
  const client=clients.get(ws);if(!client)return;
@@ -110,7 +127,7 @@ function handle(ws,msg){
   }
   case 'move':{
    const room=rooms.get(client.roomCode),p=room?.players.get(client.id);if(!p||!room.started)return;
-   const old=p.position||{x:0,z:5.2,yaw:0};p.position=safePosition(msg.position,old);
+   p.position=safePosition(msg.position,p,room,now());p.lastMoveAt=now();
    for(const other of room.players.values())if(other.id!==p.id)send(other.ws,{type:'playerMoved',player:publicPlayer(p)});
    break;
   }
