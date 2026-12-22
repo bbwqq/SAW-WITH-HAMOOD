@@ -74,7 +74,7 @@ function handleServerMessage(m){
  if(m.type==='missionStarted'){selectedStage=m.settings?.stage||selectedStage;difficulty=m.settings?.difficulty||difficulty;startGame(true)}
  if(m.type==='worldState'){objectiveItems=m.state?.itemsCollected||0;doorOpened=!!m.state?.doorOpened;updateObjective()}
  if(m.type==='ghostState'&&ghostRoot){ghostNetTarget={x:m.position.x,y:m.position.y,z:m.position.z,yaw:m.position.yaw||0}}
- if(m.type==='playerMoved'){updateRemotePlayer(m.player)}
+ if(m.type==='moveAck'&&camera&&gameActive){const dx=m.position.x-camera.position.x,dz=m.position.z-camera.position.z;if(Math.hypot(dx,dz)>.5){camera.position.x=m.position.x;camera.position.z=m.position.z;}}\n if(m.type==='playerMoved'){updateRemotePlayer(m.player)}
  if(m.type==='playerLeft'){removeRemotePlayer(m.playerId)}
  if(m.type==='playerAction'){handleRemoteAction(m)}
  if(m.type==='signal')receiveSignal(m);
