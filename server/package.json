@@ -3,7 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "engines": {"node": ">=20"},
-  "scripts": {"start": "node index.js", "check": "node --check index.js"},
-  "dependencies": {"ws": "^8.18.0"}
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check index.js && node --input-type=module --check < smoke.test.js",
+    "test": "node smoke.test.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
 }
