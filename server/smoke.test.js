@@ -19,6 +19,8 @@ try{
  await A.wait(x=>x.type==='roomState'&&x.room.players.length===2&&x.room.players.every(p=>p.ready));
  A.send({type:'startGame',settings:{stage:1,difficulty:'hard'}});
  const started=await A.wait(x=>x.type==='missionStarted');await B.wait(x=>x.type==='missionStarted');assert.equal(started.settings.difficulty,'hard');
+ A.send({type:'ghostState',position:{x:1.25,y:1.1,z:-6.5,yaw:.4}});
+ const ghost=await B.wait(x=>x.type==='ghostState');assert.equal(ghost.position.x,1.25);assert.equal(ghost.position.z,-6.5);
  A.send({type:'move',position:{x:0.15,z:5.2,yaw:.2}});
  const moved=await B.wait(x=>x.type==='playerMoved');assert.equal(moved.player.name,'Host');assert.ok(moved.player.position.x<=.42);
  A.send({type:'collectItem',itemId:'seal-0'});const world1=await A.wait(x=>x.type==='worldState'&&x.state.itemsCollected===1);await B.wait(x=>x.type==='worldState'&&x.state.itemsCollected===1);
