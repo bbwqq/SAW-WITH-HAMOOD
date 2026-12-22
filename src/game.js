@@ -22,8 +22,8 @@
   }
   (async () => {
     const engines = [
-      { path: './engine.js?v=20261222-19', name: 'jsDelivr' },
-      { path: './engine-fallback.js?v=20261222-19', name: 'unpkg' }
+      { path: './engine.js?v=20261222-20', name: 'jsDelivr' },
+      { path: './engine-fallback.js?v=20261222-20', name: 'unpkg' }
     ];
     const errors = [];
     for (let i = 0; i < engines.length; i++) {
