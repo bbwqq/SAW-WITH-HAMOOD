@@ -406,7 +406,6 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
         }
       });
       if(rig.externalModel)rig.group.remove(rig.externalModel);
-      // Keep the fallback geometry hidden but intact in case the skin is changed to a skin whose file cannot load.
       rig.group.traverse(object=>{
         if(object.isMesh&&!object.userData.sawExternalCharacter)object.visible=false;
       });
@@ -418,29 +417,41 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       if(rig.parts?.flashlightGroup)rig.parts.flashlightGroup.visible=false;
       if(rig.parts?.flashlightSpot)rig.parts.flashlightSpot.intensity=0;
       if(rig.parts?.softFill)rig.parts.softFill.intensity=0;
-      let idle=chooseClip(gltf.animations||[],/idle|stand|breath/i);
-      let walk=chooseClip(gltf.animations||[],/walk|run/i);
-      // The character GLB carries the rig; motion clips are separate skeleton-only GLBs.
-      if(!idle||!walk){
-        try{
-          const clips=await getCharacterAnimations(skin);
-          idle=idle||clips.idle;walk=walk||clips.walk;
-        }catch(animationError){
-          console.warn('Character animation clips unavailable; using breathing fallback:',animationError);
-        }
-      }
       rig.externalMixer=new THREE.AnimationMixer(model);
-      rig.externalIdleAction=idle?rig.externalMixer.clipAction(idle):null;
-      rig.externalWalkAction=walk?rig.externalMixer.clipAction(walk):null;
-      rig.externalActiveAction=null;
-      if(rig.externalIdleAction){rig.externalActiveAction=rig.externalIdleAction;rig.externalIdleAction.play();}
+      rig.externalIdleAction=null;rig.externalWalkAction=null;rig.externalActiveAction=null;
+      const applyMotionClips=(idle,walk)=>{
+        if(rig.externalLoadToken!==token||!rig.externalMixer)return;
+        if(idle&&!rig.externalIdleAction)rig.externalIdleAction=rig.externalMixer.clipAction(idle);
+        if(walk&&!rig.externalWalkAction)rig.externalWalkAction=rig.externalMixer.clipAction(walk);
+        if(!rig.externalActiveAction&&rig.externalIdleAction){
+          rig.externalActiveAction=rig.externalIdleAction;
+          rig.externalIdleAction.play();
+        }
+        document.body.dataset[kind+'CharacterIdle']=rig.externalIdleAction?'ready':'fallback';
+        document.body.dataset[kind+'CharacterWalk']=rig.externalWalkAction?'ready':'fallback';
+      };
+      const embeddedIdle=chooseClip(gltf.animations||[],/idle|stand|breath/i);
+      const embeddedWalk=chooseClip(gltf.animations||[],/walk|run/i);
+      applyMotionClips(embeddedIdle,embeddedWalk);
       addExternalFlashlight(rig);applyExternalRigAppearance(rig);
+      // The character is usable immediately; optional motion clips load independently after it is visible.
       document.body.dataset[kind+'Character']='high-detail';
       document.body.dataset[kind+'CharacterHeight']=fitted.height.toFixed(3);
       document.body.dataset[kind+'CharacterFeetY']=fitted.minY.toFixed(3);
-      document.body.dataset[kind+'CharacterIdle']=rig.externalIdleAction?'ready':'fallback';
-      document.body.dataset[kind+'CharacterWalk']=rig.externalWalkAction?'ready':'fallback';
+      document.body.dataset[kind+'CharacterIdle']=rig.externalIdleAction?'ready':'loading';
+      document.body.dataset[kind+'CharacterWalk']=rig.externalWalkAction?'ready':'loading';
       document.body.dataset.characterAsset=skin;
+      if(!embeddedIdle||!embeddedWalk){
+        getCharacterAnimations(skin).then(clips=>{
+          if(rig.externalLoadToken!==token)return;
+          applyMotionClips(clips.idle,clips.walk);
+        }).catch(animationError=>{
+          if(rig.externalLoadToken!==token)return;
+          console.warn('Character motion clips unavailable; breathing fallback active:',animationError);
+          document.body.dataset[kind+'CharacterIdle']=rig.externalIdleAction?'ready':'fallback';
+          document.body.dataset[kind+'CharacterWalk']=rig.externalWalkAction?'ready':'fallback';
+        });
+      }
     }catch(error){
       if(rig.externalLoadToken!==token)return;
       console.warn('High-detail character unavailable; using procedural fallback:',error);
