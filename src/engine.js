@@ -231,7 +231,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     const jacketTone={tactical:0x26302d,work:0x78512d,inmate:0x615b51};
     const pantTone={prisoner:0x303238,operator:0x202d34,mechanic:0x39302a};
     const gloveTone={black:0x202326,brown:0x765039,red:0x8c2529};
-    const beam={warm:0xffd9a0,cool:0xe5f5ff,red:0xff303b,blue:0x4f91ff,yellow:0xffc34c};
+    const beam={warm:0xffd9a0,ice:0xe5f5ff,cool:0xe5f5ff,red:0xff303b,blue:0x4f91ff,yellow:0xffc34c};
+    const torchBodyTone={warm:0x78807e,ice:0x9ca6ad,red:0x4d2428,blue:0x294d82,yellow:0x92762e};
+    const torchHeadTone={warm:0x596163,ice:0xa8b1b8,red:0x6c262b,blue:0x315b94,yellow:0xa28741};
     p.torso.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);
     p.chest.material.color.setHex(l.outfit==='work'?0x956330:l.outfit==='inmate'?0x746b5d:0x4c5553);
     p.pelvis.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);
@@ -244,6 +246,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     p.legs.forEach(leg=>{leg.upper.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);leg.lower.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);});
     p.badge.visible=l.badge!=='none';p.badgeSymbol.visible=l.badge!=='none';
     const beamHex=beam[l.flashlight]||beam[l.beamColor]||beam.warm;
+    p.torchBodyMat.color.setHex(torchBodyTone[l.flashlight]||torchBodyTone.warm);
+    p.torchHeadMat.color.setHex(torchHeadTone[l.flashlight]||torchHeadTone.warm);
     p.torchLensMat.color.setHex(beamHex);p.torchLensMat.emissive.setHex(beamHex);p.flashlightSpot.color.setHex(beamHex);p.softFill.color.setHex(beamHex);
   }
   function buildLobbyAvatar(){
