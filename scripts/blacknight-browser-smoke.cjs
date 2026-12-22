@@ -1,4 +1,4 @@
-const { chromium } = require('playwright');
+const { chromium, webkit } = require('playwright');
 const assert = require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
@@ -44,6 +44,20 @@ const assert = require('node:assert/strict');
   if(!mobileGameStarted)throw new Error('Mobile mission did not start; errors='+errors.join(' | '));
   assert.equal(await mobile.locator('#mobileControls').evaluate(e=>e.classList.contains('active')),true);
   assert.deepEqual(errors,[],'mobile browser threw uncaught errors: '+errors.join(' | '));
-  console.log(JSON.stringify({result:'PASS',desktop:{title:'THE BLACK NIGHT',chapters:6,operatives:4,webgl:true},mobile:{platform:'MOBILE',touchControls:true},uncaughtErrors:errors.length},null,2));
+
+  const safari=await webkit.launch({headless:true});
+  try{
+   const safariPage=await safari.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1'});
+   safariPage.on('pageerror',e=>errors.push(e.message));
+   await safariPage.goto('http://127.0.0.1:4173/',{waitUntil:'domcontentloaded',timeout:45000});
+   await safariPage.waitForFunction(()=>document.querySelector('#intro')?.classList.contains('active'),null,{timeout:20000});
+   await safariPage.locator('#enterLobby').click();
+   await safariPage.waitForFunction(()=>document.querySelector('#lobby')?.classList.contains('active'));
+   assert.match(await safariPage.locator('#myPlatform').textContent(),/MOBILE/);
+   assert.equal(await safariPage.locator('.character-choice').count(),4);
+   assert.equal(await safariPage.locator('.stage-choice').count(),6);
+   assert.deepEqual(errors,[],'WebKit/Safari browser threw uncaught errors: '+errors.join(' | '));
+  }finally{await safari.close()}
+  console.log(JSON.stringify({result:'PASS',desktop:{title:'THE BLACK NIGHT',chapters:6,operatives:4,webgl:true},chromiumMobile:{platform:'MOBILE',touchControls:true},webkitSafari:{platform:'MOBILE',chapters:6,operatives:4},uncaughtErrors:errors.length},null,2));
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exit(1)});
