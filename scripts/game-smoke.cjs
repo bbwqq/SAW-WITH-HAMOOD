@@ -35,7 +35,7 @@ const fs = require('node:fs');
         });
         assert(response && response.ok(), 'Published site did not return HTTP 200');
         const build = await page.locator('meta[name="game-build"]').getAttribute('content').catch(() => null);
-        if (build === '03.3-final-polish') break;
+        if (build === '04.0-prep-lobby-wardrobe') break;
         await page.waitForTimeout(2500);
       }
     } else {
@@ -55,7 +55,7 @@ const fs = require('node:fs');
     assert.equal(loaderError, '', label + ' loader reported: ' + loaderError);
     if (live) {
       const build = await page.locator('meta[name="game-build"]').getAttribute('content');
-      assert.equal(build, '03.3-final-polish', 'Published site is not serving the new cinematic build');
+      assert.equal(build, '04.0-prep-lobby-wardrobe', 'Published site is not serving the new cinematic build');
     }
 
     const canvas = page.locator('#view');
@@ -73,7 +73,9 @@ const fs = require('node:fs');
       await page.locator('#enterLobby').click();
     }
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
-    await page.screenshot({ path: output + '/' + label + '-lobby.png' });
+    assert.equal(await page.locator('.wardrobe-tab').count(), 5, label + ' should show five wardrobe tabs');
+    assert.equal(await page.locator('.wardrobe-item[data-slot="flashlight"]').count(), 3, label + ' should show three flashlight options');
+    await page.screenshot({ path: output + '/' + label + '-prep-lobby.png' });
 
     await page.locator('#settings').click();
     await page.waitForFunction(() => document.querySelector('#settingsPanel')?.classList.contains('active'));
@@ -81,7 +83,7 @@ const fs = require('node:fs');
     assert.equal(graphicsQuality, 'high', label + ' default graphics quality is not high');
     await page.locator('#settingsBack').click();
 
-    await page.locator('#play').click();
+    await page.locator('#selectTest').click();
     await page.waitForFunction(() => document.querySelector('#stageSelect')?.classList.contains('active'));
     const stageCount = await page.locator('.stage-card').count();
     const unlockedCount = await page.locator('.stage-card:not([disabled])').count();
@@ -90,6 +92,8 @@ const fs = require('node:fs');
     await page.screenshot({ path: output + '/' + label + '-stage-select.png' });
 
     await page.locator('.stage-card:not([disabled])').first().click();
+    await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
+    await page.locator('#play').click();
     await page.waitForFunction(() => document.querySelector('#modalRoot')?.classList.contains('active'));
     await page.screenshot({ path: output + '/' + label + '-stage-brief.png' });
     await page.locator('#briefStart').click();
@@ -103,7 +107,7 @@ const fs = require('node:fs');
     await page.screenshot({ path: output + '/' + label + '-gameplay.png' });
     assert.deepEqual(errors, [], label + ' uncaught browser errors: ' + errors.join(' | '));
 
-    return { httpStatus: response.status(), build: live ? '03.3-final-polish' : 'local', canvas: canvasState,
+    return { httpStatus: response.status(), build: live ? '04.0-prep-lobby-wardrobe' : 'local', canvas: canvasState,
       quality: graphicsQuality, stages: stageCount, unlockedStages: unlockedCount, timer, uncaughtErrors: errors.length };
   }
 
