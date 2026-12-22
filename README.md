@@ -59,18 +59,34 @@ In the lobby, open the connection settings and set the server URL:
 
 For a public HTTPS game site, use `wss://` for the game server.
 
-## Free hosting setup
+## Stable multiplayer hosting
 
-The repository includes `render.yaml` for a free Render Web Service. Connect the GitHub repository to Render and deploy the blueprint. Then copy the Render service URL into the game's network settings.
+GitHub Pages serves only the browser client. It does **not** run the multiplayer WebSocket server. The browser starts in clearly labelled local solo mode until a server URL is configured.
 
-Important free-tier limits:
-- Free web services can spin down after 15 minutes without inbound HTTP/WebSocket traffic.
-- Waking a sleeping service may take about a minute.
-- Service restarts can interrupt rooms; the current room state is in memory and is not persisted across restarts.
+The previous free Render blueprint has been removed from this branch. A sleeping free-tier service is suitable only for experiments and is not the production recommendation.
 
-Use a persistent paid service and durable storage for a public release with reliable matchmaking.
+### Run the multiplayer server in a persistent container
 
-The repository includes `.github/workflows/deploy-pages.yml` to publish the static client from `main`. Before the first deployment, open **Settings → Pages** and set the source to **GitHub Actions**. GitHub Pages does not run the multiplayer Node.js server; it only serves the client files. See the [GitHub Pages publishing setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+Build and run with Docker Compose on an always-on VPS or managed container host:
+
+```bash
+docker compose up -d --build
+```
+
+The container listens on port 2567 and exposes:
+- `GET /health`
+- `WebSocket /ws`
+
+Put a TLS reverse proxy (for example, Caddy or Nginx) in front of the server and configure the browser with its secure WebSocket address:
+`wss://YOUR-DOMAIN/ws`
+
+Do not expose plain `ws://` from a public HTTPS page. The lobby's network settings accept the WebSocket endpoint.
+
+### Production caveats
+
+The current room server is an authoritative prototype for room membership, movement limits, collision checks, item proximity and door objectives. It keeps rooms in memory. A process restart drops active rooms. Before a public release, add durable player accounts/progression, a persistent database, matchmaking rate limits/abuse controls, server-side movement and ghost simulation at fixed ticks, metrics, backups and a TURN relay for WebRTC voice on restrictive networks.
+
+The current browser voice-chat implementation uses STUN-only peer connections. It is not guaranteed to connect on every carrier, campus or corporate network without TURN. Real device-to-device voice testing is still required.
 
 ## Validation
 

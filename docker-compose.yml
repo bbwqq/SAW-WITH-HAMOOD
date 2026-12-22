@@ -1,0 +1,11 @@
+services:
+  the-black-night-server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 2567
+    ports:
+      - "2567:2567"
