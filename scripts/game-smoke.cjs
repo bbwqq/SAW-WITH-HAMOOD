@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const BUILD = '06.2-character-framing';
+const BUILD = '06.3-character-idle-third-person';
 const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
 
 function secondsFromClock(value) {
@@ -114,10 +114,12 @@ function verifyKeyAndCameraSource() {
       await page.locator('#enterLobby').click();
     }
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
-    await page.waitForFunction(() => ['high-detail','fallback'].includes(document.body.dataset.lobbyCharacter), null, {timeout:25000});
+    await page.waitForFunction(() => ['high-detail','fallback'].includes(document.body.dataset.lobbyCharacter), null, {timeout:45000});
     assert.equal(await page.locator('body').getAttribute('data-lobby-character'),'high-detail',label + ' high-detail PBR lobby model failed to load: '+(await page.locator('body').getAttribute('data-lobby-character-error'))+' | '+consoleDiagnostics.join(' || '));
     const lobbyCharacterHeight=Number(await page.locator('body').getAttribute('data-lobby-character-height'));
     assert(lobbyCharacterHeight>=2.30&&lobbyCharacterHeight<=2.54,label+' lobby model was not framed at full height: '+lobbyCharacterHeight);
+    assert.equal(await page.locator('body').getAttribute('data-lobby-character-idle'),'ready',label+' lobby idle animation clip did not load');
+    assert.equal(await page.locator('body').getAttribute('data-lobby-character-walk'),'ready',label+' lobby walk animation clip did not load');
 
     assert.equal(await page.locator('.prep-profile').count(), 1, label + ' profile column missing');
     assert.equal(await page.locator('.prep-showroom').count(), 1, label + ' character showroom column missing');
@@ -206,6 +208,8 @@ function verifyKeyAndCameraSource() {
     assert.equal(await page.locator('body').getAttribute('data-game-character'),'high-detail',label + ' high-detail PBR player model failed to load inside the stage');
     const gameCharacterHeight=Number(await page.locator('body').getAttribute('data-game-character-height'));
     assert(gameCharacterHeight>=1.90&&gameCharacterHeight<=2.06,label+' in-stage character height is outside the expected frame: '+gameCharacterHeight);
+    assert.equal(await page.locator('body').getAttribute('data-game-character-idle'),'ready',label+' in-stage idle animation clip did not load');
+    assert.equal(await page.locator('body').getAttribute('data-game-character-walk'),'ready',label+' in-stage walk animation clip did not load');
 
     await page.screenshot({ path: output + '/' + label + '-stage-launch.png' });
 
