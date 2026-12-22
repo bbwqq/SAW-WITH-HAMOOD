@@ -185,7 +185,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     const plinth=cylinder(lobbyAvatar,0,.03,0,.72,.78,.14,makeMat(0x383a3b,.46,.72),36);
     const ring=new THREE.Mesh(new THREE.TorusGeometry(.72,.018,8,48),makeMat(0xb28758,.38,.66));ring.rotation.x=Math.PI/2;ring.position.y=.11;lobbyAvatar.add(ring);
     const accent= new THREE.PointLight(0xb78658,2.8,5,1.8);accent.position.set(0,2.5,.8);lobbyAvatar.add(accent);
-    const topLight=new THREE.SpotLight(0xc6d1d7,22,10,Math.PI/4,.45,1.4);topLight.position.set(1.7,4.6,2.2);topLight.target=lobbyAvatar;lobbyAvatar.add(topLight);lobbyAvatar.add(topLight.target);
+    const topLight=new THREE.SpotLight(0xc6d1d7,22,10,Math.PI/4,.45,1.4);topLight.position.set(1.7,4.6,2.2);topLight.target.position.set(0,1.15,-1.45);scene.add(topLight);scene.add(topLight.target);
     avatarParts={body,vest,arms,gloves,head,mask,maskEmblem,badge,badgeSymbol};
     updateAvatarAppearance();
   }
