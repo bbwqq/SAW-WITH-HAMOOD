@@ -44,7 +44,9 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     $('gameUI').classList.toggle('active',name==='game');
     if(name!=='game'){$(name)?.classList.add('active');}
-    state.screen=name;
+    const previous=state.screen;state.screen=name;
+    if(name==='lobby'&&previous==='game'&&rendererReady){createRoom(0);if(lobbyAvatar)lobbyAvatar.visible=true;else buildLobbyAvatar();updateLoadoutUI();}
+    if(lobbyAvatar)lobbyAvatar.visible=name==='lobby';
   }
   function saveProgress(){ try{localStorage.setItem(progressKey,JSON.stringify(state.progress));}catch{} }
   function saveSettings(){ try{localStorage.setItem(settingsKey,JSON.stringify(state.settings));}catch{} }
@@ -318,8 +320,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     // Warning graphics as physical sign strips.
     for(let i=0;i<4;i++){const stain=box(worldGroup,-5.75,2.25,-3.5+i*.5,.018,.14,.13,MAT.red);stain.rotation.z=(i%2?-.35:.25);}
     // Stage-specific props and interaction objects.
-    if(stage===0){
-      const torso=box(worldGroup,2.7,1.15,-3.8,.5,1.4,.35,MAT.cloth);sphere(worldGroup,2.7,2,-3.8,.3,MAT.dark);const mask=sphere(worldGroup,2.7,2,-3.5,.2,MAT.white);mask.scale.set(1,.8,.35);
+    if(stage===99){
       const title=box(worldGroup,-1.7,2.5,-5.28,3.4,.45,.025,MAT.red);title.rotation.z=-.04;
     }
     if(stage===1){
@@ -375,22 +376,28 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       const redFill=new THREE.PointLight(0xff2635,1.65,17,1.55);redFill.position.set(0,3.8,-2.5);scene.add(redFill);
       flashlight=new THREE.SpotLight(0xfff0d7,48,32,Math.PI/6,.42,1.15);flashlight.position.set(0,0,0);flashlight.castShadow=true;flashlight.shadow.mapSize.set(1024,1024);flashlight.shadow.camera.near=.25;flashlight.shadow.camera.far=32;flashlight.shadow.bias=-.00012;
       flashlightTarget=new THREE.Object3D();flashlightTarget.position.set(0,0,-1);camera.add(flashlight);camera.add(flashlightTarget);flashlight.target=flashlightTarget;
-      const flashlightFill=new THREE.PointLight(0xffe2bf,2.2,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
+      flashlightFill=new THREE.PointLight(0xffe2bf,2.2,7,1.8);flashlightFill.position.set(0,0,-.72);camera.add(flashlightFill);
       // Detailed first-person flashlight and gloved hand.
       viewModel=new THREE.Group();viewModel.position.set(-.37,-.49,-.78);viewModel.rotation.set(.08,-.16,-.08);viewModel.scale.setScalar(.68);camera.add(viewModel);
-      const gloveMat= new THREE.MeshStandardMaterial({color:0x4b4038,roughness:.92});
-      const sleeveMat=new THREE.MeshStandardMaterial({color:0x151719,roughness:.97});
-      const cuff=box(viewModel,.04,-.08,.05,.30,.22,.38,sleeveMat);cuff.rotation.z=-.18;
-      const wrist=cylinder(viewModel,-.01,.00,-.14,.105,.12,.28,gloveMat,18,[0,0,Math.PI/2]);
-      const palm=sphere(viewModel,-.01,.015,-.29,.145,gloveMat);palm.scale.set(1.15,.7,1.28);
-      for(let f=0;f<4;f++){const fx=-.105+f*.068;const finger=cylinder(viewModel,fx,.045,-.43,.032,.029,.19,gloveMat,10,[Math.PI/2,0,0]);sphere(viewModel,fx,.045,-.53,.033,gloveMat);}
-      const thumb=cylinder(viewModel,.11,.005,-.34,.042,.035,.19,gloveMat,12,[0,0,-.8]);
-      const torchBody=cylinder(viewModel,-.055,.045,-.62,.067,.074,.48,MAT.dark,20,[Math.PI/2,0,0]);
-      const torchGrip=cylinder(viewModel,-.055,.045,-.44,.072,.072,.19,MAT.metal,20,[Math.PI/2,0,0]);
-      const torchHead=cylinder(viewModel,-.055,.045,-.86,.12,.085,.15,MAT.metal,24,[Math.PI/2,0,0]);
-      const lensMat=new THREE.MeshStandardMaterial({color:0xe2d4a4,emissive:0xffd58b,emissiveIntensity:1.4,roughness:.18,metalness:.05});
-      const lens=cylinder(viewModel,-.055,.045,-.95,.093,.093,.035,lensMat,24,[Math.PI/2,0,0]);
-      for(let i=0;i<2;i++)cylinder(viewModel,-.055,.045,-.73+i*.08,.081,.081,.018,MAT.yellow,20,[Math.PI/2,0,0]);
+      fpGloveMaterial=new THREE.MeshStandardMaterial({color:0x252729,roughness:.92});
+      fpSleeveMaterial=new THREE.MeshStandardMaterial({color:0x171e1c,roughness:.97});
+      const cuff=box(viewModel,.04,-.08,.05,.30,.22,.38,fpSleeveMaterial);cuff.rotation.z=-.18;
+      const wrist=cylinder(viewModel,-.01,.00,-.14,.105,.12,.28,fpGloveMaterial,18,[0,0,Math.PI/2]);
+      const palm=sphere(viewModel,-.01,.015,-.29,.145,fpGloveMaterial);palm.scale.set(1.15,.7,1.28);
+      for(let f=0;f<4;f++){const fx=-.105+f*.068;cylinder(viewModel,fx,.045,-.43,.032,.029,.19,fpGloveMaterial,10,[Math.PI/2,0,0]);sphere(viewModel,fx,.045,-.53,.033,fpGloveMaterial);}
+      cylinder(viewModel,.11,.005,-.34,.042,.035,.19,fpGloveMaterial,12,[0,0,-.8]);
+      fpTorchBodyMaterial=new THREE.MeshStandardMaterial({color:0x78807e,roughness:.65,metalness:.62});
+      fpTorchHeadMaterial=new THREE.MeshStandardMaterial({color:0x6d7472,roughness:.52,metalness:.8});
+      fpTorchGripMaterial=new THREE.MeshStandardMaterial({color:0x987f5d,roughness:.68,metalness:.42});
+      cylinder(viewModel,-.055,.045,-.62,.067,.074,.48,fpTorchBodyMaterial,20,[Math.PI/2,0,0]);
+      cylinder(viewModel,-.055,.045,-.44,.072,.072,.19,fpTorchGripMaterial,20,[Math.PI/2,0,0]);
+      cylinder(viewModel,-.055,.045,-.86,.12,.085,.15,fpTorchHeadMaterial,24,[Math.PI/2,0,0]);
+      fpLensMaterial=new THREE.MeshStandardMaterial({color:0xffd58b,emissive:0xffd58b,emissiveIntensity:1.5,roughness:.18,metalness:.05});
+      cylinder(viewModel,-.055,.045,-.95,.093,.093,.035,fpLensMaterial,24,[Math.PI/2,0,0]);
+      for(let i=0;i<2;i++)cylinder(viewModel,-.055,.045,-.73+i*.08,.081,.081,.018,fpTorchHeadMaterial,20,[Math.PI/2,0,0]);
+      fpBadge=box(viewModel,.13,-.12,-.08,.075,.07,.025,new THREE.MeshStandardMaterial({color:0xb63a40,metalness:.2,roughness:.6}));
+      fpBadge.visible=false;
+      applyLoadoutToViewModel();
       clock=new THREE.Clock();raycaster=new THREE.Raycaster();resizeRenderer();
       window.addEventListener('resize',resizeRenderer,{passive:true});
       return true;
@@ -429,7 +436,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(canMove(player.x+dx,player.z))player.x+=dx;
     if(canMove(player.x,player.z+dz))player.z+=dz;
   }
-  function updateCamera(t){camera.position.set(player.x,1.63+(moving?Math.sin(t*11)*.026:Math.sin(t*1.2)*.006),player.z);camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;viewModel.position.y=-.40+(moving?Math.sin(t*11)*.012:0);viewModel.rotation.z=-.08+(moving?Math.sin(t*11)*.018:0);viewModel.visible=state.flashlight;flashlight.intensity=state.flashlight?48:0;}
+  function updateCamera(t){camera.position.set(player.x,1.63+(moving?Math.sin(t*11)*.026:Math.sin(t*1.2)*.006),player.z);camera.rotation.order='YXZ';camera.rotation.y=state.yaw;camera.rotation.x=state.pitch;viewModel.position.y=-.40+(moving?Math.sin(t*11)*.012:0);viewModel.rotation.z=-.08+(moving?Math.sin(t*11)*.018:0);viewModel.visible=state.flashlight;const charge=Math.max(0,Math.min(1,state.battery/100));flashlight.intensity=state.flashlight?(13+35*charge):0;if(flashlightFill)flashlightFill.intensity=state.flashlight?(.35+1.85*charge):0;}
   function lookAtTarget(){
     if(state.screen!=='game'||state.phase!=='playing')return;
     raycaster.setFromCamera(new THREE.Vector2(0,0),camera);const hits=raycaster.intersectObjects(interactables,true);let found=null;
@@ -439,10 +446,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function doInteract(){if(!state.target){toast('وجّه النظر نحو شيء يمكنك التفاعل معه');return;}const action=state.target.userData.action;action();sfx(250,.07,'square',.12);}
 
   function stageBrief(stage){
+    if(lobbyAvatar)lobbyAvatar.visible=false;
     document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
     state.screen='game';
     state.stage=stage;state.seconds=STAGES[stage].time;state.initialSeconds=state.seconds;state.stageData={hasKey:false,codeOK:false,levers:[],leversDone:false,fuses:[false,false,false],power:false,finalOK:false};
-    player={x:0,z:3.6};state.yaw=0;state.pitch=0;state.battery=100;state.flashlight=true;state.phase='brief';
+    player={x:0,z:3.6};state.yaw=0;state.pitch=0;state.battery=100;state.flashlight=true;state.phase='brief';tensionBeatSecond=-1;applyLoadoutToViewModel();
     createRoom(stage);$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');
     $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel"><div class="eyebrow">STAGE ${stage} BRIEFING</div><h2>${STAGES[stage].name}</h2><p>${STAGES[stage].brief}</p><p class="hint">سيبدأ المؤقت بعد التسجيل والعد التنازلي.</p><div class="modal-actions"><button id="briefStart" class="btn primary">استمع وابدأ الاختبار</button><button id="briefBack" class="btn secondary">العودة للقائمة</button></div></div>`;
     $('gameUI').classList.add('active');
@@ -510,12 +518,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.phase==='playing')pauseGame();});
 
   function renderLoop(now){requestAnimationFrame(renderLoop);if(!rendererReady)return;const dt=Math.min(.05,clock.getDelta());if(state.screen==='game'&&state.phase==='playing'){
-      movePlayer(dt);if(state.flashlight){state.battery=Math.max(0,state.battery-dt*.22);if(state.battery<=0){state.flashlight=false;$('flashToggle').classList.add('off');toast('نفدت بطارية الكشاف');}}
-      if(now-state.lastSecond>=1000){state.seconds=Math.max(0,state.seconds-(now-state.lastSecond)/1000);state.lastSecond=now;if(state.seconds<=15&&state.seconds>0&&Math.floor(state.seconds)%2===0)sfx(95,.06,'sine',.06);if(state.seconds<=0)loseStage();updateHUD();}
+      movePlayer(dt);if(state.flashlight){state.battery=Math.max(0,state.battery-dt*(100/Math.max(1,state.initialSeconds)));if(state.battery<=0){state.flashlight=false;$('flashToggle').classList.add('off');toast('نفدت بطارية الكشاف');}}
+      if(now-state.lastSecond>=1000){state.seconds=Math.max(0,state.seconds-(now-state.lastSecond)/1000);state.lastSecond=now;const second=Math.ceil(state.seconds);if(state.seconds<=15&&state.seconds>0&&second!==tensionBeatSecond){tensionBeatSecond=second;sfx(52,.16,'sine',.18);setTimeout(()=>sfx(42,.13,'sine',.15),155);}if(state.seconds<=0)loseStage();updateHUD();}
     }
     if(camera){
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
-      else{camera.position.set(0,1.68,3.6);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;viewModel.visible=false;flashlight.intensity=0;}
+      else{camera.position.set(0,1.68,3.6);camera.rotation.order='YXZ';camera.rotation.y=-.035+Math.sin(now*.00022)*.018;camera.rotation.x=-.015;viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible)lobbyAvatar.rotation.y=avatarRotation;}}
       for(const l of redLights)l.light.intensity=4.4+Math.sin(now*.003+l.phase)*.48;
     }
     if(scene&&renderer){try{if(composer)composer.render();else renderer.render(scene,camera);}catch(err){console.error('Render error',err);}}
@@ -527,7 +535,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       // Three.js is imported by the module loader before this file executes.
       const ok=initThree();
       if(!ok)throw new Error('WebGL renderer could not be initialized');
-      createRoom(1);requestAnimationFrame(renderLoop);
+      createRoom(0);buildLobbyAvatar();requestAnimationFrame(renderLoop);
       await new Promise(r=>setTimeout(r,350));clearInterval(timer);fill.style.width='100%';pct.textContent='100%';
       if(localStorage.getItem('saw_intro_seen_v2')==='1')showScreen('lobby');else showScreen('intro');
     }catch(error){
