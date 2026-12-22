@@ -177,13 +177,14 @@ function buildEnvironment(chapter,inGame){
  if(ghostRoot){scene.remove(ghostRoot);ghostRoot=null}
  const floor=makeMat(chapter===6?0x202a31:0x30251e,.48,.08),wall=makeMat(chapter===6?0x354047:0x48403a,.9),wood=makeMat(0x35241c,.72),dark=makeMat(0x171516,.94),metal=makeMat(0x5d5d57,.34,.75),gold=makeMat(0x97754e,.38,.5);
  addBox(worldGroup,0,-.14,0,13,.28,26,floor);
- addBox(worldGroup,-6.35,1.55,-1,.3,3.1,24,wall);addBox(worldGroup,6.35,1.55,-1,.3,3.1,24,wall);
- addBox(worldGroup,0,3.12,-1,12.8,.25,24,makeMat(0x252322,.96));addBox(worldGroup,0,1.55,-13,12.8,3.1,.3,wall);
- for(let z=-11;z<=9;z+=2){for(const x of [-6.15,6.15])addBox(worldGroup,x,.72,z,.13,1.4,.14,wood)}
+ if(chapter!==6){
+  addBox(worldGroup,-6.35,1.55,-1,.3,3.1,24,wall);addBox(worldGroup,6.35,1.55,-1,.3,3.1,24,wall);
+  addBox(worldGroup,0,3.12,-1,12.8,.25,24,makeMat(0x252322,.96));addBox(worldGroup,0,1.55,-13,12.8,3.1,.3,wall);
+  for(let z=-11;z<=9;z+=2){for(const x of [-6.15,6.15])addBox(worldGroup,x,.72,z,.13,1.4,.14,wood)}
+  for(let y=0;y<2;y++)for(let x=-5.7;x<=5.7;x+=1.15)addBox(worldGroup,x,.35+y*.18,-1,.04,.22,.04,wood);
+  for(let z=-10;z<10;z+=2.3){addBox(worldGroup,-6.18,1.45,z,.07,1.1,1.9,wood);addBox(worldGroup,6.18,1.45,z,.07,1.1,1.9,wood)}
+ }
  for(let z=-11;z<10;z+=.85)addBox(worldGroup,0,.005,z,12,.016,.025,wood);
- for(let y=0;y<2;y++)for(let x=-5.7;x<=5.7;x+=1.15)addBox(worldGroup,x,.35+y*.18,-1,.04,.22,.04,wood);
- // repeating timber wall panels
- for(let z=-10;z<10;z+=2.3){addBox(worldGroup,-6.18,1.45,z,.07,1.1,1.9,wood);addBox(worldGroup,6.18,1.45,z,.07,1.1,1.9,wood)}
  // chapter dressing
  const wallPictures=chapter===3?4:2;
  for(let i=0;i<wallPictures;i++){let side=i%2?6.12:-6.12,z=-8+Math.floor(i/2)*5;let frame=addBox(worldGroup,side,2,z,.08,1.15,1.0,gold);let canvas=addBox(worldGroup,side+(side<0?.055:-.055),2,z,.045,.96,.8,makeMat([0x272125,0x40352d,0x1e2528,0x362024][i],.95));}
@@ -195,11 +196,45 @@ function buildEnvironment(chapter,inGame){
  const d= new THREE.Group();d.position.set(-3.2,0,-5.8);worldGroup.add(d);addBox(d,0,1,0,1.65,2.1,.17,wood);for(let y of [.48,1.55])addBox(d,0,y,-.1,1.2,.62,.03,dark);addBox(d,.65,1,.1,.07,.13,.07,gold);
  addBox(worldGroup,-4.85,.75,-2.6,1.3,.13,.7,wood);addBox(worldGroup,-4.85,1.25,-2.6,.08,.85,.08,metal);
  addBox(worldGroup,4.9,.72,2.5,1.1,1.35,.9,wood);
- if(chapter===2){for(let i=0;i<5;i++){addBox(worldGroup,-4.6,.2+i*.42,-8,.8,.16,1.5,wood)}}
- if(chapter===4){for(let i=0;i<7;i++)addBox(worldGroup,0,.2+i*.2,-9+i*.35,2.5,.2,.35,wood)}
- if(chapter===5){let pipeMat=metal;for(let i=0;i<6;i++){let p=addBox(worldGroup,-5.8,2.3,-9+i*3,.13,.13,2,pipeMat);p.rotation.x=.04}}
- if(chapter===6){scene.fog=new THREE.FogExp2(0x24313a,.052);const rainMat=new THREE.LineBasicMaterial({color:0x92aabd,transparent:true,opacity:.38});const points=[];for(let i=0;i<280;i++){let x=(Math.random()-.5)*25,y=Math.random()*9,z=(Math.random()-.5)*28;points.push(new THREE.Vector3(x,y,z),new THREE.Vector3(x-.07,y-.5,z))}rainGroup=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),rainMat);worldGroup.add(rainGroup)}
- else {scene.fog=new THREE.FogExp2(0x151a20,chapter===5?.06:.035)}
+ if(chapter===2){
+  // Kitchen: island, sink, stove, cold-storage unit and hanging cookware.
+  addBox(worldGroup,-2.9,.62,-5.7,3.1,.18,1.25,wood);addBox(worldGroup,-2.9,1.03,-5.7,3.05,.66,1.18,makeMat(0x56504a,.42,.28));
+  addBox(worldGroup,-2.9,1.42,-5.7,3.15,.08,1.3,metal);
+  addBox(worldGroup,-5.35,1.2,-9,.8,2.35,1.05,metal);addBox(worldGroup,-5.35,2.42,-9,.86,.12,1.1,dark);
+  for(let i=0;i<4;i++){addBox(worldGroup,1.5+i*.92,2.48,-10.1,.07,.07,.7,metal);addBox(worldGroup,1.5+i*.92,2.14,-10.1,.42,.48,.045,dark)}
+  for(let i=0;i<5;i++){const jar=new THREE.Mesh(new THREE.CylinderGeometry(.13,.15,.42,12),makeMat(i%2?0x77736a:0x8c6c50,.35));jar.position.set(-4.6+i*.46,1.28,-5.7);worldGroup.add(jar)}
+ }
+ if(chapter===3){
+  // Cursed gallery: portraits, a central viewing plinth and cold candle pools.
+  addBox(worldGroup,0,.52,-5.2,1.25,1.04,.9,wood);
+  for(let i=0;i<3;i++){const frame=addBox(worldGroup,-5.95,2.05,-8+i*5.3,.08,1.5,1.15,gold);const face=addBox(worldGroup,-5.89,2.05,-8+i*5.3,.035,1.28,.94,makeMat([0x211b22,0x4b332c,0x252c31][i],.95));}
+  for(let x of [-4.5,4.5]){const candle=new THREE.PointLight(0xd99b62,.8,4);candle.position.set(x,2.25,-5.8);worldGroup.add(candle)}
+ }
+ if(chapter===4){
+  // Upper landing and a second flight make the stairwell feel like a distinct space.
+  addBox(worldGroup,4.7,2.55,-5.1,3.1,.18,5.4,wood);
+  for(let i=0;i<8;i++){addBox(worldGroup,4.2,.3+i*.29,-10.3+i*.56,2.25,.2,.58,wood)}
+  addBox(worldGroup,5.95,2.9,-5.1,.12,1.0,5.3,metal);
+  const flicker=new THREE.PointLight(0xb52a35,1.5,6);flicker.position.set(4.8,2.85,-6.1);worldGroup.add(flicker);
+ }
+ if(chapter===5){
+  // Industrial basement: pipe runs, tank, two washer drums and wet floor grates.
+  let pipeMat=metal;for(let i=0;i<6;i++){let p=addBox(worldGroup,-5.8,2.3,-9+i*3,.13,.13,2,pipeMat);p.rotation.x=.04}
+  addBox(worldGroup,4.5,1.25,-8,1.15,2.5,1.15,metal);
+  for(let i=0;i<2;i++){addBox(worldGroup,-3.7+i*1.55,.9,-7.7,1.25,1.7,1.15,metal);const drum=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.12,24),makeMat(0x22272a,.3,.8));drum.rotation.z=Math.PI/2;drum.position.set(-3.7+i*1.55,.95,-7.1);worldGroup.add(drum)}
+  for(let i=0;i<8;i++)addBox(worldGroup,-5.4+i*1.5,.015,2.4,.035,.025,5.8,metal);
+ }
+ if(chapter===6){
+  // Rain-soaked courtyard: exposed stone path, dead trees, ritual markers and drifting fog.
+  const stone=makeMat(0x4b5355,.95),bark=makeMat(0x191d1d,.98);
+  for(let i=0;i<7;i++){const x=-5.2+i*1.7;addBox(worldGroup,x,.025,5.4+(i%2)*.28,1.15,.06,.82,stone)}
+  for(const x of [-5.5,5.5]){const trunk=addBox(worldGroup,x,2.1,-4,.32,4.2,.38,bark);trunk.rotation.z=x<0?-.13:.13;for(let i=0;i<4;i++){const limb=addBox(worldGroup,x+(i-1.5)*.45,4.1,-4,.13,1.7,.14,bark);limb.rotation.z=(i-1.5)*.3}}
+  for(let i=0;i<6;i++){const marker=addBox(worldGroup,Math.cos(i*Math.PI/3)*3.1,.45,-7+Math.sin(i*Math.PI/3)*2.4,.28,.9,.28,gold);marker.rotation.y=i*.4}
+  scene.fog=new THREE.FogExp2(0x24313a,.052);
+  const rainMat=new THREE.LineBasicMaterial({color:0x92aabd,transparent:true,opacity:.38});const points=[];
+  for(let i=0;i<280;i++){let x=(Math.random()-.5)*25,y=Math.random()*9,z=(Math.random()-.5)*28;points.push(new THREE.Vector3(x,y,z),new THREE.Vector3(x-.07,y-.5,z))}
+  rainGroup=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(points),rainMat);worldGroup.add(rainGroup);
+ }else {scene.fog=new THREE.FogExp2(0x151a20,chapter===5?.06:.035)}
  // collectible seal shards
  worldCollectibles=[];
  for(let i=0;i<3;i++){const x=-3.8+i*3.8,z=-3.3+(i%2)*2.4;let m=new THREE.Mesh(new THREE.OctahedronGeometry(.19,0),new THREE.MeshStandardMaterial({color:0xd1a86c,emissive:0x6b3118,emissiveIntensity:.85,metalness:.7,roughness:.25}));m.position.set(x,.9,z);m.userData={id:'seal-'+i,collected:false};worldGroup.add(m);worldCollectibles.push(m)}
