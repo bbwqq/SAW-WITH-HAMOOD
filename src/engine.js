@@ -92,6 +92,8 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     document.querySelectorAll('.wardrobe-category').forEach(el=>el.classList.toggle('active',el.dataset.category===tab));
   }
   function updateLoadoutUI(){
+    const ownedItems=state.progress.ownedItems||[];
+    if(state.loadout.badge!=='none'&&!ownedItems.includes(state.loadout.badge)){state.loadout.badge='none';saveLoadout();updateAvatarAppearance();}
     document.querySelectorAll('.wardrobe-item[data-slot]').forEach(el=>{
       el.classList.toggle('active',state.loadout[el.dataset.slot]===el.dataset.value);
     });
@@ -489,7 +491,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     if(state.stageData.levers.length===3){state.stageData.leversDone=true;setObjective('القفص توقف. افتح القفص ثم اخرج.');toast('توقفت الآلة وارتفع القفص!');}
   }
   function winStage(){
-    cancelTimers();const wasCompleted=(state.progress.completed||[]).includes(state.stage);state.phase='won';state.progress.completed=Array.from(new Set([...(state.progress.completed||[]),state.stage]));state.progress.unlocked=Math.max(state.progress.unlocked||1,Math.min(4,state.stage+1));state.unlocked=state.progress.unlocked;
+    cancelTimers();const wasCompleted=(state.progress.completed||[]).includes(state.stage);state.phase='won';state.progress.completed=Array.from(new Set([...(state.progress.completed||[]),state.stage]));state.progress.unlocked=Math.max(state.progress.unlocked||1,Math.min(4,state.stage+1));state.unlocked=state.progress.unlocked;state.selectedStage=state.progress.unlocked;try{localStorage.setItem(selectedStageKey,String(state.selectedStage));}catch{}
     if(state.stage===1)state.progress.codeOne='417';if(state.stage===3)state.progress.codeThree='583';
     if(!wasCompleted)state.progress.scrap=(state.progress.scrap||0)+25;
     saveProgress();updateLoadoutUI();sfx(660,.32,'triangle');
