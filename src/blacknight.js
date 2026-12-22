@@ -239,7 +239,12 @@ function buildEnvironment(chapter,inGame){
  worldCollectibles=[];
  for(let i=0;i<3;i++){const x=-3.8+i*3.8,z=-3.3+(i%2)*2.4;let m=new THREE.Mesh(new THREE.OctahedronGeometry(.19,0),new THREE.MeshStandardMaterial({color:0xd1a86c,emissive:0x6b3118,emissiveIntensity:.85,metalness:.7,roughness:.25}));m.position.set(x,.9,z);m.userData={id:'seal-'+i,collected:false};worldGroup.add(m);worldCollectibles.push(m)}
  let lamp=new THREE.PointLight(0xdba96b,2.2,9);lamp.position.set(-2.6,2.6,-7);worldGroup.add(lamp);let blue=new THREE.PointLight(0x8eaec3,.7,12);blue.position.set(0,2.2,-11);worldGroup.add(blue);
- if(chapter===1){ghostRoot=makeGhost();ghostRoot.position.set(0,1,-8.6);worldGroup.add(ghostRoot);ghostRoot.visible=!inGame}
+ // A chapter-specific entity appears in every mission; its hue and haunt point vary by location.
+ ghostRoot=makeGhost();
+ const entityTints=[0xbac8c8,0xb6c4c0,0xc5b6c5,0xaebbc9,0x9db4ba,0xd1c6b6];
+ ghostRoot.traverse(o=>{if(o.isMesh&&o.material?.color)o.material.color.setHex(entityTints[chapter-1])});
+ ghostRoot.position.set(chapter===2?-3.8:chapter===4?3.4:0,1,chapter===6?-8.1:-8.6);
+ worldGroup.add(ghostRoot);ghostRoot.visible=!inGame;
  if(chapter===3){let table=addBox(worldGroup,0,.55,-3,.9,1.1,.7,wood);let candle=new THREE.PointLight(0xf6b76c,1.2,3);candle.position.set(0,1.25,-3);worldGroup.add(candle)}
  if(chapter===6){const ritual= new THREE.Mesh(new THREE.TorusGeometry(1.2,.035,10,60),new THREE.MeshStandardMaterial({color:0xb72b33,emissive:0x63121b,emissiveIntensity:1.3}));ritual.rotation.x=Math.PI/2;ritual.position.set(0,.035,-8);worldGroup.add(ritual)}
 }
