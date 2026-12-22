@@ -41,10 +41,21 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   let playerTorchSpot=null, playerTorchTarget=null, playerTorchLens=null, playerTorchBody=null;
   let gltfLoaderBundlePromise=null;
   const externalCharacterCache=new Map();
+  const externalAnimationCache=new Map();
   const EXTERNAL_CHARACTER_URLS={
     prisoner:'https://models.codelove.in/models/military-male-01.glb',
     operator:'https://models.codelove.in/models/military-female-02.glb',
     mechanic:'https://models.codelove.in/models/military-male-02.glb'
+  };
+  const EXTERNAL_ANIMATION_URLS={
+    male:{
+      idle:'https://models.codelove.in/animations/m_idle_neutral_01.glb',
+      walk:'https://models.codelove.in/animations/m_walk_neutral_01.glb'
+    },
+    female:{
+      idle:'https://models.codelove.in/animations/f_idle_neutral_01.glb',
+      walk:'https://models.codelove.in/animations/f_walk_neutral_01.glb'
+    }
   };
 
   let fpGloveMaterial=null, fpSleeveMaterial=null, fpTorchBodyMaterial=null, fpTorchHeadMaterial=null, fpTorchGripMaterial=null, fpLensMaterial=null, fpBadge=null, flashlightFill=null; 
@@ -287,6 +298,25 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     }
     return externalCharacterCache.get(key);
   }
+  async function getCharacterAnimations(skin){
+    const gender=skin==='operator'?'female':'male';
+    if(!externalAnimationCache.has(gender)){
+      const promise=(async()=>{
+        const {GLTFLoader,MeshoptDecoder}=await getGLTFLoaderBundle();
+        const loader=new GLTFLoader();loader.setMeshoptDecoder(MeshoptDecoder);
+        const urls=EXTERNAL_ANIMATION_URLS[gender];
+        const [idleGLTF,walkGLTF]=await Promise.all([
+          loader.loadAsync(urls.idle),loader.loadAsync(urls.walk)
+        ]);
+        return {
+          idle:idleGLTF.animations?.[0]||null,
+          walk:walkGLTF.animations?.[0]||null
+        };
+      })();
+      externalAnimationCache.set(gender,promise);
+    }
+    return externalAnimationCache.get(gender);
+  }
   function chooseClip(clips,pattern){
     return clips.find(clip=>pattern.test(clip.name||''))||null;
   }
@@ -387,16 +417,27 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       if(rig.parts?.flashlightGroup)rig.parts.flashlightGroup.visible=false;
       if(rig.parts?.flashlightSpot)rig.parts.flashlightSpot.intensity=0;
       if(rig.parts?.softFill)rig.parts.softFill.intensity=0;
-      const idle=chooseClip(gltf.animations||[],/idle|stand|breath/i);
-      const walk=chooseClip(gltf.animations||[],/walk|run/i);
-      rig.externalMixer=gltf.animations?.length?new THREE.AnimationMixer(model):null;
-      rig.externalIdleAction=rig.externalMixer&&idle?rig.externalMixer.clipAction(idle):null;
-      rig.externalWalkAction=rig.externalMixer&&walk?rig.externalMixer.clipAction(walk):null;
+      let idle=chooseClip(gltf.animations||[],/idle|stand|breath/i);
+      let walk=chooseClip(gltf.animations||[],/walk|run/i);
+      // The character GLB carries the rig; motion clips are separate skeleton-only GLBs.
+      if(!idle||!walk){
+        try{
+          const clips=await getCharacterAnimations(skin);
+          idle=idle||clips.idle;walk=walk||clips.walk;
+        }catch(animationError){
+          console.warn('Character animation clips unavailable; using breathing fallback:',animationError);
+        }
+      }
+      rig.externalMixer=new THREE.AnimationMixer(model);
+      rig.externalIdleAction=idle?rig.externalMixer.clipAction(idle):null;
+      rig.externalWalkAction=walk?rig.externalMixer.clipAction(walk):null;
       rig.externalActiveAction=null;
       if(rig.externalIdleAction){rig.externalActiveAction=rig.externalIdleAction;rig.externalIdleAction.play();}
       addExternalFlashlight(rig);applyExternalRigAppearance(rig);
       document.body.dataset[kind+'Character']='high-detail';
       document.body.dataset[kind+'CharacterHeight']=fitted.height.toFixed(3);
+      document.body.dataset[kind+'CharacterIdle']=rig.externalIdleAction?'ready':'fallback';
+      document.body.dataset[kind+'CharacterWalk']=rig.externalWalkAction?'ready':'fallback';
       document.body.dataset.characterAsset=skin;
     }catch(error){
       if(rig.externalLoadToken!==token)return;
@@ -407,14 +448,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   }
   function updateCharacterAnimation(rig,dt,shouldWalk=false){
     if(!rig)return;
-    const next=shouldWalk?rig.externalWalkAction:rig.externalIdleAction;
+    const next=(shouldWalk&&rig.externalWalkAction)?rig.externalWalkAction:rig.externalIdleAction;
     if(next&&next!==rig.externalActiveAction){
-      rig.externalActiveAction?.fadeOut(.18);
-      next.reset().fadeIn(.18).play();rig.externalActiveAction=next;
+      rig.externalActiveAction?.fadeOut(.22);
+      next.reset().fadeIn(.22).play();rig.externalActiveAction=next;
     }
     if(rig.externalMixer)rig.externalMixer.update(dt);
-    else if(rig.externalModel){
-      rig.externalModel.position.y=Math.sin(performance.now()*.0018)*.008;
+    if(rig.externalModel&&!rig.externalIdleAction){
+      rig.externalModel.position.y=Math.sin(performance.now()*.0018)*.009;
     }
   }
   function buildLobbyAvatar(){
