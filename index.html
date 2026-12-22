@@ -226,6 +226,11 @@
     .store-unlock.unlocked{background:#142219;border-color:#537f5e;color:#bce0c0}
     .wardrobe-item:disabled{opacity:.5;cursor:not-allowed;filter:saturate(.4)}
     .wardrobe-item.locked small{color:#d4a96c}
+    .swatch-blue{background:linear-gradient(135deg,#6e9eea,#182b4b)}
+    .swatch-yellow{background:linear-gradient(135deg,#f5d26a,#59431a)}
+    .inventory{position:absolute;top:calc(133px + var(--safeT));left:10px;min-width:110px;padding:8px 10px;background:#080a0bd9;border:1px solid #756044;color:#cfc0a9;font-size:10px;pointer-events:none;max-width:42vw}
+    .crosshair{box-shadow:0 0 7px #fff8}
+    @media(max-width:720px){.inventory{top:calc(118px + var(--safeT));left:8px;font-size:8px;max-width:48vw}}
   </style>
 </head>
 <body>
@@ -298,6 +303,13 @@
             <button class="wardrobe-item active" data-slot="head" data-value="iron"><span class="item-swatch swatch-iron"></span><span><b>قناع حديدي</b><small>WORN IRON MASK</small></span><i>✓</i></button>
             <button class="wardrobe-item" data-slot="head" data-value="cloth"><span class="item-swatch swatch-cloth"></span><span><b>قناع قماشي</b><small>DARK CLOTH MASK</small></span><i>✓</i></button>
             <button class="wardrobe-item" data-slot="head" data-value="bare"><span class="item-swatch swatch-bare"></span><span><b>بدون قناع</b><small>NO MASK</small></span><i>✓</i></button>
+            <div class="wardrobe-section-title accessory-subtitle">الكاب <small>CAP / HEADWEAR</small></div>
+            <button class="wardrobe-item active" data-slot="cap" data-value="none"><span class="item-swatch swatch-none">—</span><span><b>بدون كاب</b><small>NO CAP</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="cap" data-value="cap"><span class="item-swatch swatch-black">⌃</span><span><b>كاب تكتيكي</b><small>TACTICAL CAP</small></span><i>✓</i></button>
+            <div class="wardrobe-section-title accessory-subtitle">النظارات <small>TACTICAL EYEWEAR</small></div>
+            <button class="wardrobe-item" data-slot="glasses" data-value="none"><span class="item-swatch swatch-none">—</span><span><b>بدون نظارات</b><small>NO GLASSES</small></span><i>✓</i></button>
+            <button class="wardrobe-item active" data-slot="glasses" data-value="tactical"><span class="item-swatch swatch-industrial">◉</span><span><b>نظارات تكتيكية</b><small>TACTICAL GOGGLES</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="glasses" data-value="clear"><span class="item-swatch swatch-classic">◉</span><span><b>نظارات شفافة</b><small>CLEAR LENSES</small></span><i>✓</i></button>
           </div>
           <div class="wardrobe-category" data-category="outfit">
             <div class="wardrobe-section-title">السترة والبدلة <small>BODY ARMOR</small></div>
@@ -313,9 +325,11 @@
           </div>
           <div class="wardrobe-category" data-category="accessories">
             <div class="wardrobe-section-title">شكل الكشاف <small>FLASHLIGHT TYPE</small></div>
-            <button class="wardrobe-item active" data-slot="flashlight" data-value="classic"><span class="item-swatch swatch-classic"></span><span><b>كشاف كلاسيكي</b><small>STANDARD BEAM</small></span><i>✓</i></button>
-            <button class="wardrobe-item" data-slot="flashlight" data-value="red"><span class="item-swatch swatch-redlight"></span><span><b>كشاف طوارئ أحمر</b><small>RED EMERGENCY</small></span><i>✓</i></button>
-            <button class="wardrobe-item" data-slot="flashlight" data-value="industrial"><span class="item-swatch swatch-industrial"></span><span><b>كشاف صناعي</b><small>HEAVY DUTY</small></span><i>✓</i></button>
+            <button class="wardrobe-item active" data-slot="flashlight" data-value="warm"><span class="item-swatch swatch-classic"></span><span><b>أبيض دافئ</b><small>WARM WHITE</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="flashlight" data-value="ice"><span class="item-swatch swatch-industrial"></span><span><b>أبيض ثلجي</b><small>ICE WHITE</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="flashlight" data-value="red"><span class="item-swatch swatch-redlight"></span><span><b>أحمر ليلي</b><small>RED NIGHT</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="flashlight" data-value="blue"><span class="item-swatch swatch-blue"></span><span><b>أزرق تكتيكي</b><small>TACTICAL BLUE</small></span><i>✓</i></button>
+            <button class="wardrobe-item" data-slot="flashlight" data-value="yellow"><span class="item-swatch swatch-yellow"></span><span><b>أصفر كهرماني</b><small>AMBER BEAM</small></span><i>✓</i></button>
             <div class="wardrobe-section-title accessory-subtitle">الشارات <small>BADGES</small></div>
             <button class="wardrobe-item active" data-slot="badge" data-value="none"><span class="item-swatch swatch-none">—</span><span><b>بدون شارة</b><small>NO BADGE</small></span><i>✓</i></button>
             <button class="wardrobe-item" data-slot="badge" data-value="saw"><span class="item-swatch swatch-badge">S</span><span><b>شارة الاختبار</b><small>TEST FACILITY</small></span><i>✓</i></button>
@@ -338,7 +352,7 @@
     </div>
   </section>
   <section id="stageSelect" class="screen center"><div class="panel stage-select-panel"><div class="eyebrow">SELECT TEST</div><h2>اختر الاختبار</h2><p>تُفتح المراحل بالتتابع بعد اجتياز المرحلة السابقة.</p><div id="stageGrid" class="stage-grid"></div><div class="modal-actions"><button id="stageBack" class="btn secondary">عودة إلى غرفة التحضير</button></div></div></section>
-  <section id="gameUI"><div class="hud"><div class="hud-box"><div class="hud-label">TIME LEFT</div><div id="timer" class="timer">01:30</div></div><div class="hud-box"><div class="hud-label">CURRENT TEST</div><div id="stageName" class="stage-label">الزنزانة</div></div></div><div id="objective" class="objective">الهدف: اعثر على المفتاح وافتح باب الزنزانة.</div><button id="pause" class="btn secondary ghost pause">Ⅱ</button><div class="crosshair"></div><button id="interact" class="interact">تفاعل</button><button id="flashToggle" class="flash-toggle">🔦</button><div class="battery"><div class="battery-top"><span>BATTERY</span><span id="batteryText">100%</span></div><div class="battery-bar"><div id="batteryFill" class="battery-fill"></div></div></div><div class="joy-wrap"><div id="joystick" class="joystick"><div id="joyKnob" class="joy-knob"></div></div><div class="joy-hint">اسحب للتحرك</div></div><div id="lookArea" class="look-area"></div><div class="look-hint">اسحب هنا للنظر</div><div id="toast" class="toast"></div></section>
+  <section id="gameUI"><div class="hud"><div class="hud-box"><div class="hud-label">TIME LEFT</div><div id="timer" class="timer">01:30</div></div><div class="hud-box"><div class="hud-label">CURRENT TEST</div><div id="stageName" class="stage-label">الزنزانة</div></div></div><div id="objective" class="objective">الهدف: اعثر على المفتاح وافحص العلامات الثلاث.</div><div id="inventory" class="inventory">المخزون: فارغ</div><button id="pause" class="btn secondary ghost pause">Ⅱ</button><div class="crosshair"></div><button id="interact" class="interact">تفاعل</button><button id="flashToggle" class="flash-toggle">🔦</button><div class="battery"><div class="battery-top"><span>BATTERY</span><span id="batteryText">100%</span></div><div class="battery-bar"><div id="batteryFill" class="battery-fill"></div></div></div><div class="joy-wrap"><div id="joystick" class="joystick"><div id="joyKnob" class="joy-knob"></div></div><div class="joy-hint">اسحب للتحرك</div></div><div id="lookArea" class="look-area"></div><div class="look-hint">اسحب هنا للنظر</div><div id="toast" class="toast"></div></section>
   <section id="settingsPanel" class="screen center"><div class="panel"><h2>الإعدادات</h2><div class="settings-row"><label for="musicLevel">الموسيقى</label><input id="musicLevel" type="range" min="0" max="100" value="25"></div><div class="settings-row"><label for="sfxLevel">المؤثرات</label><input id="sfxLevel" type="range" min="0" max="100" value="75"></div><div class="settings-row"><label for="voiceLevel">الصوت البشري</label><input id="voiceLevel" type="range" min="0" max="100" value="80"></div><div class="settings-row"><label for="sensitivity">حساسية النظر</label><input id="sensitivity" type="range" min="20" max="120" value="65"></div><div class="settings-row"><label for="quality">جودة الرسوميات</label><select id="quality"><option value="low">منخفض</option><option value="medium">متوسط</option><option value="high" selected>عالي</option></select></div><div class="reset-row"><button id="resetProgress" class="btn danger secondary">إعادة ضبط التقدم</button><button id="settingsBack" class="btn secondary">عودة</button></div></div></section>
   <section id="creditsPanel" class="screen center"><div class="panel" style="text-align:center"><h2>حقوق المشروع</h2><div class="logo" style="font-size:48px">SAW WITH<span>HAMOOD</span></div><p>المالك والمصمم: محمد الشهراني</p><p>TikTok: <b dir="ltr">@nqf</b></p><div class="modal-actions"><button id="copyTikTok" class="btn secondary">نسخ الحساب</button><button id="openTikTok" class="btn secondary">فتح TikTok</button><button id="creditsBack" class="btn secondary">عودة</button></div></div></section>
   <section id="achievementsPanel" class="screen center"><div class="panel achievement-panel"><div class="eyebrow">ACHIEVEMENT ROOM</div><h2>غرفة الإنجازات</h2><p>كل اختبار تنجو منه يضيف علامة إلى ملفك.</p><div id="achievementGrid" class="achievement-grid">
