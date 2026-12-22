@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const BUILD = '06.4-character-grounded';
+const BUILD = '06.5-showroom-framing';
 const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
 
 function secondsFromClock(value) {
@@ -120,6 +120,8 @@ function verifyKeyAndCameraSource() {
     assert(lobbyCharacterHeight>=2.30&&lobbyCharacterHeight<=2.54,label+' lobby model was not framed at full height: '+lobbyCharacterHeight);
     const lobbyFeetY=Number(await page.locator('body').getAttribute('data-lobby-character-feet-y'));
     assert(Math.abs(lobbyFeetY)<=.02,label+' lobby character feet are not on the floor: '+lobbyFeetY);
+    const lobbyCharacterZ=Number(await page.locator('body').getAttribute('data-lobby-character-z'));
+    assert(Math.abs(lobbyCharacterZ-.55)<=.01,label+' lobby character is not in front of showroom set: '+lobbyCharacterZ);
     assert.equal(await page.locator('body').getAttribute('data-lobby-character-idle'),'ready',label+' lobby idle animation clip did not load');
     assert.equal(await page.locator('body').getAttribute('data-lobby-character-walk'),'ready',label+' lobby walk animation clip did not load');
 
