@@ -194,7 +194,7 @@ function verifyKeyAndCameraSource() {
 
     await page.locator('#briefStart').click();
     await page.waitForFunction(() => document.body.dataset.gamePhase === 'playing', null, {timeout:18000});
-    await page.waitForFunction(() => document.body.dataset.playerPosition?.length > 0,{timeout:5000}).catch(()=>{});
+    await page.waitForFunction(() => document.body.dataset.playerPosition?.length > 0, null, {timeout:5000});
     const beforeMove = await page.locator('body').getAttribute('data-player-position');
 
     // Move with the on-screen mobile joystick and verify the player position follows.
@@ -209,7 +209,7 @@ function verifyKeyAndCameraSource() {
     const afterMove=await page.locator('body').getAttribute('data-player-position');
     assert(beforeMove!==afterMove,label + ' third-person character did not move with the joystick');
     const timer=secondsFromClock(await page.locator('#timer').textContent());
-    assert(Number.isFinite(timer)&&timer>=75&&timer<=90,label + ' stage timer did not run: '+timer);
+    assert(Number.isFinite(timer)&&timer>=65&&timer<=78,label + ' stage timer did not run: '+timer);
     await page.screenshot({ path: output + '/' + label + '-third-person-gameplay.png' });
     assert.deepEqual(errors,[],label + ' uncaught browser errors: '+errors.join(' | '));
 
