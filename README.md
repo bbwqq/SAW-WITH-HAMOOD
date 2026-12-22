@@ -15,13 +15,13 @@ This branch is a rebuild of the previous SAW WITH HAMOOD browser prototype. The 
 - Lobby profile with editable username, locally saved XP/level, and automatic mobile/PC label.
 - Six story chapter selectors, three difficulty presets, player-ready flow, private rooms by code, public room browser, and room invitation links.
 - First-person browser scene with flashlight, simple pistol view model, mobile joystick/look controls, keyboard/mouse controls, ambient procedural audio, footsteps, knocks, pickup and scare sounds.
-- Node.js WebSocket server for up-to-four-player rooms, server-validated player positions, ready/start gating, item collection de-duplication, and door objective synchronization.
+- Node.js WebSocket server for up-to-four-player rooms, server-validated player positions, ready/start gating, item collection de-duplication, door objective synchronization, and host-broadcast ghost position.
 - WebRTC mesh voice-chat signaling with a public STUN server. Voice requires microphone permission; restrictive networks may require a TURN relay which is not bundled.
-- A Render free-service blueprint and automated server smoke-test workflow.
+- A Render free-service blueprint, GitHub Pages deployment workflow for the static client, and automated server/browser smoke-test workflows.
 
 ### Not yet a finished commercial game
 
-This is an early vertical slice, not a 100%-complete photorealistic game. The six chapter buttons currently select chapter-themed dressing on a shared prototype layout; they are not six fully authored, connected maps. Character previews are procedural blockout rigs, not finished high-detail scanned/rigged character assets. The current prototype does not yet contain the full ghost AI roster, complete loot economy, robust revive/spectator systems, persistent cloud accounts, server-side XP persistence, or production-grade anti-cheat. The browser-generated audio is a placeholder sound layer, not a complete recorded soundtrack.
+This is an early vertical slice, not a 100%-complete photorealistic game. The six chapter buttons currently select chapter-themed dressing on a shared prototype layout; they are not six fully authored, connected maps. Character previews are procedural blockout rigs, not finished high-detail scanned/rigged character assets. The current prototype does not yet contain the full ghost AI roster, complete loot economy, finished revive/spectator systems, persistent cloud accounts, server-side XP persistence, TURN relay for restrictive voice networks, or production-grade anti-cheat. The browser-generated audio is a placeholder sound layer, not a complete recorded soundtrack.
 
 These distinctions are intentional: the branch establishes the new project structure and the first playable/multiplayer slice without pretending unimplemented systems are finished.
 
@@ -70,14 +70,15 @@ Important free-tier limits:
 
 Use a persistent paid service and durable storage for a public release with reliable matchmaking.
 
-The static browser client can be served from GitHub Pages or any HTTPS static host. GitHub Pages does not run the multiplayer Node.js server; it only serves the client files.
+The repository includes `.github/workflows/deploy-pages.yml` to publish the static client from `main`. Before the first deployment, open **Settings → Pages** and set the source to **GitHub Actions**. GitHub Pages does not run the multiplayer Node.js server; it only serves the client files. See the [GitHub Pages publishing setup](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
 
 ## Validation
 
 The branch includes:
 - `node --input-type=module --check < src/blacknight.js` for the browser module syntax.
 - `node --check server/index.js` for the WebSocket server.
-- `server/smoke.test.js` to exercise room creation/joining, privacy, readiness, movement relay, collection de-duplication, and door synchronization.
+- `server/smoke.test.js` to exercise room creation/joining, privacy, readiness, movement relay, host ghost-state broadcast, collection de-duplication, and door synchronization.
+- `scripts/blacknight-browser-smoke.cjs` to smoke-test splash-to-lobby navigation, profile/character/stage selection, and desktop/mobile game startup in Chromium.
 
 A successful static check does not replace testing on real iOS Safari and Android Chrome devices, different network types, and multiple physical players. Voice chat in particular needs device-to-device testing and TURN fallback before production.
 
