@@ -134,6 +134,8 @@ function handle(ws,msg){
   case 'collectItem':{
    const room=rooms.get(client.roomCode),p=room?.players.get(client.id);if(!room||!p||!room.started||room.doorOpened)return;
    const id=String(msg.itemId||'');if(!/^seal-[0-2]$/.test(id))return fail(ws,'عنصر غير معروف');
+   const itemPositions={'seal-0':{x:-3.8,z:-3.3},'seal-1':{x:0,z:-.9},'seal-2':{x:3.8,z:-3.3}};
+   const itemPos=itemPositions[id];if(Math.hypot(p.position.x-itemPos.x,p.position.z-itemPos.z)>2.8)return fail(ws,'اقترب من الرمز لجمعه');
    if(room.itemsCollected.has(id))return;
    room.itemsCollected.add(id);
    roomBroadcast(room,{type:'playerAction',playerId:client.id,playerName:p.name,action:{kind:'collect',itemId:id},state:{itemsCollected:room.itemsCollected.size,doorOpened:room.doorOpened}});
@@ -141,8 +143,9 @@ function handle(ws,msg){
    break;
   }
   case 'openDoor':{
-   const room=rooms.get(client.roomCode);if(!room||!room.started)return;
+   const room=rooms.get(client.roomCode),p=room?.players.get(client.id);if(!room||!p||!room.started)return;
    if(room.itemsCollected.size<3)return fail(ws,'يجب جمع رموز التطهير الثلاثة');
+   if(Math.hypot(p.position.x+3.2,p.position.z+5.8)>4.1)return fail(ws,'اقترب من الباب الرئيسي لفتحه');
    if(room.doorOpened)return;
    room.doorOpened=true;roomBroadcast(room,{type:'playerAction',playerId:client.id,action:{kind:'doorOpened'},state:{itemsCollected:3,doorOpened:true}});
    roomBroadcast(room,{type:'worldState',state:{itemsCollected:3,doorOpened:true}});break;
