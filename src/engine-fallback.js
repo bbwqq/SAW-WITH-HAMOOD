@@ -73,11 +73,11 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
   const LOADOUT_NAMES = {
     skin:{prisoner:'THE PRISONER',operator:'FIELD OPERATIVE',mechanic:'MAINTENANCE CREW'},
     head:{iron:'IRON MASK',cloth:'CLOTH MASK',bare:'NO MASK'},
-    cap:{none:'NO CAP',cap:'TACTICAL CAP'},
+    cap:{none:'NO CAP',tactical:'TACTICAL CAP',black:'BLACK CAP'},
     glasses:{none:'NO GLASSES',tactical:'TACTICAL GOGGLES',clear:'CLEAR GLASSES'},
     outfit:{tactical:'TACTICAL VEST',work:'UTILITY SUIT',inmate:'INMATE UNIFORM'},
     gloves:{black:'BLACK LEATHER',brown:'WORN LEATHER',red:'RED EDITION'},
-    flashlight:{classic:'STANDARD BEAM',warm:'WARM WHITE',ice:'ICE WHITE',red:'RED NIGHT',blue:'TACTICAL BLUE',yellow:'AMBER BEAM',industrial:'HEAVY DUTY'},
+    flashlight:{warm:'WARM WHITE',ice:'ICE WHITE',red:'RED NIGHT',blue:'TACTICAL BLUE',yellow:'AMBER BEAM'},
     badge:{none:'NO BADGE',saw:'TEST FACILITY',hazard:'HAZARD MARK'}
   };
   const LOADOUT_COLORS = {
@@ -137,7 +137,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     if(time)time.innerHTML=`${formatTime(STAGES[state.selectedStage]?.time||90)} <i>⌄</i>`;
   }
   function applyLoadoutToViewModel(){
-    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'classic',beam=state.loadout.beamColor||'warm';
+    const g=state.loadout.gloves||'black',out=state.loadout.outfit||'tactical',light=state.loadout.flashlight||'warm';
     const gloveColors={black:0x252729,brown:0x765039,red:0x8c2529};
     const sleeveColors={tactical:0x171e1c,work:0x5f381d,inmate:0x39352f};
     const bodyColors={classic:0x78807e,warm:0x78807e,ice:0x879298,red:0x4d2428,blue:0x254f8d,yellow:0x9a792c,industrial:0x4d5456};
@@ -148,12 +148,12 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     if(fpTorchHeadMaterial)fpTorchHeadMaterial.color.setHex(light==='red'?0x6c262b:light==='blue'?0x274d8b:light==='yellow'?0x9b7b30:light==='ice'?0xa1a7a7:0x6d7472);
     if(fpTorchGripMaterial)fpTorchGripMaterial.color.setHex(light==='red'?0x9b3035:light==='blue'?0x355d92:light==='yellow'?0x947c42:0x987f5d);
     if(fpLensMaterial){
-      const color=beamColors[beam]||beamColors.warm;
+      const color=beamColors[light]||beamColors.warm;
       fpLensMaterial.color.setHex(color);fpLensMaterial.emissive.setHex(color);fpLensMaterial.emissiveIntensity=light==='red'?2.3:1.5;
     }
     if(playerTorchBody)playerTorchBody.material.color.setHex(bodyColors[light]||bodyColors.classic);
     if(playerTorchLens){const color=beamColors[beam]||beamColors.warm;playerTorchLens.material.color.setHex(color);playerTorchLens.material.emissive.setHex(color);}
-    if(playerTorchSpot)playerTorchSpot.color.setHex(beamColors[beam]||beamColors.warm);
+    if(playerTorchSpot)playerTorchSpot.color.setHex(beamColors[light]||beamColors.warm);
     if(fpBadge)fpBadge.visible=state.loadout.badge!=='none';
   }
   function updateAvatarAppearance(){applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);}
@@ -231,7 +231,9 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     const jacketTone={tactical:0x26302d,work:0x78512d,inmate:0x615b51};
     const pantTone={prisoner:0x303238,operator:0x202d34,mechanic:0x39302a};
     const gloveTone={black:0x202326,brown:0x765039,red:0x8c2529};
-    const beam={warm:0xffd9a0,cool:0xe5f5ff,red:0xff303b,blue:0x4f91ff,yellow:0xffc34c};
+    const beam={warm:0xffd9a0,ice:0xe5f5ff,cool:0xe5f5ff,red:0xff303b,blue:0x4f91ff,yellow:0xffc34c};
+    const torchBodyTone={warm:0x78807e,ice:0x9ca6ad,red:0x4d2428,blue:0x294d82,yellow:0x92762e};
+    const torchHeadTone={warm:0x596163,ice:0xa8b1b8,red:0x6c262b,blue:0x315b94,yellow:0xa28741};
     p.torso.material.color.setHex(jacketTone[l.outfit]||jacketTone.tactical);
     p.chest.material.color.setHex(l.outfit==='work'?0x956330:l.outfit==='inmate'?0x746b5d:0x4c5553);
     p.pelvis.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);
@@ -244,6 +246,8 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     p.legs.forEach(leg=>{leg.upper.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);leg.lower.mesh.material.color.setHex(pantTone[l.skin]||pantTone.prisoner);});
     p.badge.visible=l.badge!=='none';p.badgeSymbol.visible=l.badge!=='none';
     const beamHex=beam[l.flashlight]||beam[l.beamColor]||beam.warm;
+    p.torchBodyMat.color.setHex(torchBodyTone[l.flashlight]||torchBodyTone.warm);
+    p.torchHeadMat.color.setHex(torchHeadTone[l.flashlight]||torchHeadTone.warm);
     p.torchLensMat.color.setHex(beamHex);p.torchLensMat.emissive.setHex(beamHex);p.flashlightSpot.color.setHex(beamHex);p.softFill.color.setHex(beamHex);
   }
   function buildLobbyAvatar(){
