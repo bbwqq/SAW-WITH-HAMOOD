@@ -34,6 +34,8 @@ jobs:
       - name: Check server syntax
         working-directory: server
         run: node --check index.js
+      - name: Check browser smoke test syntax
+        run: node --check scripts/blacknight-browser-smoke.cjs
       - name: Start local multiplayer server
         run: |
           PORT=2568 node server/index.js > /tmp/tbn-server.log 2>&1 &
