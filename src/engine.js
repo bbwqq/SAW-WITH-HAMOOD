@@ -857,10 +857,11 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     state.stage=stage;state.seconds=STAGES[stage].time;state.initialSeconds=state.seconds;state.stageData={hasKey:false,codeOK:false,clues:[],levers:[],leversDone:false,fuses:[false,false,false],power:false,finalOK:false};state.inventory=[];updateInventoryUI();
     player={x:0,z:1.15};state.yaw=0;state.pitch=0;state.battery=100;state.flashlight=true;state.phase='brief';tensionBeatSecond=-1;applyLoadoutToViewModel();
     createRoom(stage);if(lobbyAvatar)lobbyAvatar.visible=false;buildGameAvatar();$('stageName').textContent=`${stage} — ${STAGES[stage].name}`;setObjective(STAGES[stage].objective);$('batteryText').textContent='100%';$('batteryFill').style.width='100%';$('flashToggle').classList.remove('off');updateHUD();
-    $('modalRoot').classList.add('active');$('modalRoot').innerHTML=`<div class="panel"><div class="eyebrow">STAGE ${stage} BRIEFING</div><h2>${STAGES[stage].name}</h2><p>${STAGES[stage].brief}</p><p class="hint">سيبدأ المؤقت بعد التسجيل والعد التنازلي.</p><div class="modal-actions"><button id="briefStart" class="btn primary">استمع وابدأ الاختبار</button><button id="briefBack" class="btn secondary">العودة للقائمة</button></div></div>`;
+    $('modalRoot').classList.remove('active');
     $('gameUI').classList.add('active');
-    $('briefStart').onclick=()=>{initAudio();$('modalRoot').classList.remove('active');startCountdown();};
-    $('briefBack').onclick=()=>{cancelTimers();$('modalRoot').classList.remove('active');$('gameUI').classList.remove('active');showScreen('stageSelect');};
+    initAudio();
+    toast('استعد. يبدأ الاختبار بعد 3 ثوانٍ.');
+    startCountdown();
     state.progress.codeOne=state.progress.codeOne||'';state.progress.codeThree=state.progress.codeThree||'';
   }
   function startCountdown(){cancelTimers();state.phase='countdown';document.body.dataset.gamePhase='countdown';let count=3;toast(`يبدأ الاختبار بعد ${count}`);state.countdownInterval=setInterval(()=>{count--;if(count>0){toast(`يبدأ الاختبار بعد ${count}`);sfx(260,.08);}else{clearInterval(state.countdownInterval);state.countdownInterval=null;state.phase='playing';document.body.dataset.gamePhase='playing';state.lastSecond=performance.now();sfx(540,.2,'triangle');}},1000);}
