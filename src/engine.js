@@ -177,10 +177,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     try{localStorage.setItem(selectedStageKey,String(state.selectedStage));}catch{}
     updateLoadoutUI();fillStageCards();
   }
-  function renderAchievements(){
-    updateLoadoutUI();
-    $('achievementsPanel').classList.add('active');state.screen='achievementsPanel';
-  }
+  function renderAchievements(){updateLoadoutUI();showScreen('achievementsPanel');}
 
   function initAudio(){
     if(audioCtx){if(audioCtx.state==='suspended')audioCtx.resume();return;}
@@ -564,7 +561,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
       // Three.js is imported by the module loader before this file executes.
       const ok=initThree();
       if(!ok)throw new Error('WebGL renderer could not be initialized');
-      createRoom(0);buildLobbyAvatar();requestAnimationFrame(renderLoop);
+      createRoom(0);buildLobbyAvatar();updateLoadoutUI();requestAnimationFrame(renderLoop);
       await new Promise(r=>setTimeout(r,350));clearInterval(timer);fill.style.width='100%';pct.textContent='100%';
       if(localStorage.getItem('saw_intro_seen_v2')==='1')showScreen('lobby');else showScreen('intro');
     }catch(error){
