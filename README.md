@@ -1,46 +1,92 @@
-# SAW WITH HAMOOD — Rebuilt browser game
+# THE BLACK NIGHT
 
-**Owner / designer:** Mohammed Al-Shahrani  
-**TikTok:** @nqf
+**Developer:** Mohammed Al‑Shahrani  
+**TikTok:** @nqf  
+**Project:** Browser-based cooperative horror prototype for up to four investigators.
 
-A mobile-first, Arabic horror escape-room game built with Three.js and served as a static HTTPS site.
+## Current build
 
-## Project layout
+This branch is a rebuild of the previous SAW WITH HAMOOD browser prototype. The new entry point is `index.html`; the old game engine has been removed from this branch.
 
-- `index.html` — interface, HUD, menus and touch zones.
-- `src/game.js` — Three.js scene, controls, collisions, interactions, puzzle logic, settings, audio and progress saving.
-- `assets/textures/` — texture asset notes; lightweight concrete/rust/metal CanvasTextures are generated at runtime.
-- `assets/audio/` — audio asset notes; ambient/SFX are synthesized and briefings use browser Speech Synthesis.
+### Included in this vertical-slice build
+
+- New THE BLACK NIGHT identity, animated haunted-house splash screen, developer credit, story introduction and responsive lobby.
+- Four original investigator identities (two male and two female) with procedural Three.js preview rigs. They are original archetypes, not copies of Leon, Chris, or other licensed characters.
+- Lobby profile with editable username, locally saved XP/level, and automatic mobile/PC label.
+- Six story chapter selectors, three difficulty presets, player-ready flow, private rooms by code, public room browser, and room invitation links.
+- First-person browser scene with flashlight, simple pistol view model, mobile joystick/look controls, keyboard/mouse controls, ambient procedural audio, footsteps, knocks, pickup and scare sounds.
+- Node.js WebSocket server for up-to-four-player rooms, server-validated player positions, ready/start gating, item collection de-duplication, and door objective synchronization.
+- WebRTC mesh voice-chat signaling with a public STUN server. Voice requires microphone permission; restrictive networks may require a TURN relay which is not bundled.
+- A Render free-service blueprint and automated server smoke-test workflow.
+
+### Not yet a finished commercial game
+
+This is an early vertical slice, not a 100%-complete photorealistic game. The six chapter buttons currently select chapter-themed dressing on a shared prototype layout; they are not six fully authored, connected maps. Character previews are procedural blockout rigs, not finished high-detail scanned/rigged character assets. The current prototype does not yet contain the full ghost AI roster, complete loot economy, robust revive/spectator systems, persistent cloud accounts, server-side XP persistence, or production-grade anti-cheat. The browser-generated audio is a placeholder sound layer, not a complete recorded soundtrack.
+
+These distinctions are intentional: the branch establishes the new project structure and the first playable/multiplayer slice without pretending unimplemented systems are finished.
 
 ## Run locally
 
-Serve this folder from a static web server (not by opening the file URL directly). For example:
+Requires Node.js 20+ and npm.
+
+### Browser client
+
+Serve the repository root over HTTP (do not open `index.html` as a `file://` URL):
 
 ```bash
-python3 -m http.server 8000
+python3 -m http.server 4173
 ```
 
-Then open `http://localhost:8000` in a modern browser. A secure HTTPS origin is required for the public deployment. The Three.js module is loaded from jsDelivr, so network access is needed on first load.
+Open `http://localhost:4173` in a modern browser with WebGL enabled.
 
-## Publish on GitHub Pages
+### Multiplayer server
 
-Upload the **contents** of this folder to the repository root, preserving the `src` and `assets` folders. Make sure the repository root contains `index.html` and `src/game.js`. Then open Settings → Pages and select `Deploy from a branch`, branch `main`, folder `/ (root)`.
+In another terminal:
 
-## Controls
+```bash
+cd server
+npm install
+npm start
+```
 
-- Mobile: left virtual joystick to move; drag the right side of the screen to look; center reticle to aim; Interact appears when a usable object is in range; flashlight toggle at lower left.
-- Desktop: WASD to move, mouse drag to look, E to interact, Shift to move faster, Escape to pause.
+The server listens on `PORT` (default `2567`) and exposes:
+- `GET /health`
+- `WebSocket /ws`
 
-## Gameplay
+In the lobby, open the connection settings and set the server URL:
+- Local: `ws://localhost:2567/ws`
+- Hosted: `wss://YOUR-SERVICE.onrender.com/ws`
 
-1. Cell: pick up the key, enter `417`, unlock the exit.
-2. Gears: pull levers in the order `2 → 1 → 3`, then use the exit.
-3. Trap corridor: collect all three batteries, activate the power panel, then exit.
-4. Final chamber: enter the combined code `417583`, then use the exit.
+For a public HTTPS game site, use `wss://` for the game server.
 
-## Verification notes
+## Free hosting setup
 
-- JavaScript syntax is checked with Node.js during packaging.
-- Actual WebGL rendering, touch feel, speech synthesis availability, and frame rate must still be tested on target iOS Safari / Android devices. No 60 FPS guarantee is claimed without device profiling.
-- Browser speech synthesis depends on available Arabic voices; if none exists, captions and controls remain usable.
-- This is a substantial playable prototype, not a finished commercial production with authored photogrammetry, baked lightmaps, recorded voice acting, or professional motion-captured characters.
+The repository includes `render.yaml` for a free Render Web Service. Connect the GitHub repository to Render and deploy the blueprint. Then copy the Render service URL into the game's network settings.
+
+Important free-tier limits:
+- Free web services can spin down after 15 minutes without inbound HTTP/WebSocket traffic.
+- Waking a sleeping service may take about a minute.
+- Service restarts can interrupt rooms; the current room state is in memory and is not persisted across restarts.
+
+Use a persistent paid service and durable storage for a public release with reliable matchmaking.
+
+The static browser client can be served from GitHub Pages or any HTTPS static host. GitHub Pages does not run the multiplayer Node.js server; it only serves the client files.
+
+## Validation
+
+The branch includes:
+- `node --input-type=module --check < src/blacknight.js` for the browser module syntax.
+- `node --check server/index.js` for the WebSocket server.
+- `server/smoke.test.js` to exercise room creation/joining, privacy, readiness, movement relay, collection de-duplication, and door synchronization.
+
+A successful static check does not replace testing on real iOS Safari and Android Chrome devices, different network types, and multiple physical players. Voice chat in particular needs device-to-device testing and TURN fallback before production.
+
+## Design references
+
+The game takes high-level inspiration from cooperative investigation and survival-horror conventions:
+- Ghost Janitors: short co-op task loops, varied monster rules, and proximity voice as tension tools.
+- Phasmophobia: evidence gathering, team roles, equipment trade-offs, and a restrained HUD.
+- Dead by Daylight: readable survivor silhouettes and clear character selection.
+- The supplied reference images: rain-soaked gothic mansion, warm lantern against cold moonlight, first-person flashlight framing, and four-person character lineup.
+
+All character names, story, and visual assets in this project are original or generated for this project.
