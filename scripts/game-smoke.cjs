@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
-const BUILD = '06.0-high-detail-lobby';
+const BUILD = '06.1-stage-launch-fix';
 const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
 
 function secondsFromClock(value) {
@@ -196,14 +196,13 @@ function verifyKeyAndCameraSource() {
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
     assert.equal((await page.locator('#selectedTestTitle').textContent()).trim(),'الزنزانة المغلقة',label + ' selected test label mismatch');
     await page.locator('#play').click();
-    await page.waitForFunction(() => document.querySelector('#modalRoot')?.classList.contains('active'));
+    await page.waitForFunction(() => document.body.dataset.gamePhase === 'countdown' || document.body.dataset.gamePhase === 'playing', null, {timeout:12000});
     assert.equal(await page.locator('body').getAttribute('data-camera-mode'),'third-person',label + ' stage did not set third-person camera mode');
     assert.equal(await page.locator('body').getAttribute('data-game-avatar'),'ready',label + ' third-person game avatar not created');
     await page.waitForFunction(() => ['high-detail','fallback'].includes(document.body.dataset.gameCharacter), null, {timeout:25000});
     assert.equal(await page.locator('body').getAttribute('data-game-character'),'high-detail',label + ' high-detail PBR player model failed to load inside the stage');
-    await page.screenshot({ path: output + '/' + label + '-stage-brief.png' });
+    await page.screenshot({ path: output + '/' + label + '-stage-launch.png' });
 
-    await page.locator('#briefStart').click();
     await page.waitForFunction(() => document.body.dataset.gamePhase === 'playing', null, {timeout:18000});
     await page.waitForFunction(() => document.body.dataset.playerPosition?.length > 0, null, {timeout:5000});
     const beforeMove = await page.locator('body').getAttribute('data-player-position');
