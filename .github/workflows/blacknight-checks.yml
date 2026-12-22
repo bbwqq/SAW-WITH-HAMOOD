@@ -1,0 +1,51 @@
+name: The Black Night quality checks
+on:
+  push:
+    branches:
+      - feature/the-black-night-rebuild
+      - main
+    paths:
+      - 'index.html'
+      - 'src/blacknight.js'
+      - 'server/**'
+      - 'render.yaml'
+      - '.github/workflows/blacknight-checks.yml'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  syntax-and-multiplayer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check browser module syntax
+        run: node --input-type=module --check < src/blacknight.js
+      - name: Install multiplayer server dependencies
+        working-directory: server
+        run: npm install
+      - name: Check server syntax
+        working-directory: server
+        run: node --check index.js
+      - name: Start local multiplayer server
+        run: |
+          PORT=2568 node server/index.js > /tmp/tbn-server.log 2>&1 &
+          echo $! > /tmp/tbn-server.pid
+          for i in $(seq 1 25); do
+            if curl --silent --fail http://127.0.0.1:2568/health > /dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/tbn-server.log
+          exit 1
+      - name: Verify 4-player room flow and authoritative objectives
+        run: node server/smoke.test.js
+      - name: Stop multiplayer server
+        if: always()
+        run: |
+          if [ -f /tmp/tbn-server.pid ]; then kill "$(cat /tmp/tbn-server.pid)" || true; fi
