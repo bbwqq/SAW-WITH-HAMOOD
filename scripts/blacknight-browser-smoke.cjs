@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 (async()=>{
- const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--disable-dev-shm-usage']});
+ const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-webgl','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
  const errors=[];
  try{
   const page=await browser.newPage({viewport:{width:1280,height:800},deviceScaleFactor:1});
@@ -23,7 +23,7 @@ const assert = require('node:assert/strict');
   assert.equal((await page.locator('#stageDescription').textContent()).includes('العاصفة'),true);
   await page.locator('.difficulty-choice[data-difficulty="hard"]').click();
   await page.locator('#localPreview').evaluate(el=>el.click());
-  await page.waitForFunction(()=>document.querySelector('#gameUI')?.classList.contains('active'));
+  await page.waitForTimeout(900);\n  const gameStarted=await page.locator('#gameUI').evaluate(e=>e.classList.contains('active'));\n  if(!gameStarted){const diag=await page.evaluate(()=>({load:document.querySelector('#loadPercent')?.textContent,toast:document.querySelector('#toast')?.textContent,webgl:!!(document.querySelector('#sceneCanvas')?.getContext('webgl2')||document.querySelector('#sceneCanvas')?.getContext('webgl'))}));throw new Error('Local mission did not start: '+JSON.stringify(diag)+' pageErrors='+errors.join(' | '))}
   assert.equal((await page.locator('#hudStage').textContent()).trim(),'06 / 06');
   const canvas=await page.locator('#sceneCanvas').evaluate(el=>({w:el.width,h:el.height,webgl:!!(el.getContext('webgl2')||el.getContext('webgl'))}));
   assert(canvas.w>0&&canvas.h>0&&canvas.webgl,'WebGL canvas was not initialized');
@@ -37,7 +37,7 @@ const assert = require('node:assert/strict');
   await mobile.waitForFunction(()=>document.querySelector('#lobby')?.classList.contains('active'));
   assert.match(await mobile.locator('#myPlatform').textContent(),/MOBILE/);
   await mobile.locator('#localPreview').evaluate(el=>el.click());
-  await mobile.waitForFunction(()=>document.querySelector('#gameUI')?.classList.contains('active'));
+  await mobile.waitForTimeout(900);\n  const mobileGameStarted=await mobile.locator('#gameUI').evaluate(e=>e.classList.contains('active'));\n  if(!mobileGameStarted)throw new Error('Mobile mission did not start; errors='+errors.join(' | '));
   assert.equal(await mobile.locator('#mobileControls').evaluate(e=>e.classList.contains('active')),true);
   assert.deepEqual(errors,[],'mobile browser threw uncaught errors: '+errors.join(' | '));
   console.log(JSON.stringify({result:'PASS',desktop:{title:'THE BLACK NIGHT',chapters:6,operatives:4,webgl:true},mobile:{platform:'MOBILE',touchControls:true},uncaughtErrors:errors.length},null,2));
