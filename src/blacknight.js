@@ -523,7 +523,32 @@ function buildEnvironmentV2(chapter,inGame){
   const neon=new THREE.PointLight(0xb92431,2.6,9);neon.position.set(5.9,2.1,-3.8);worldGroup.add(neon);addBox(worldGroup,6.12,2,-3.8,.08,.5,.12,makeMat(0xff2d3a,.2));
   const d=new THREE.Group();d.position.set(-3.2,0,-5.8);worldGroup.add(d);doorRoot=d;addBox(d,0,1,0,1.65,2.1,.17,wood);addBox(d,0,.48,-.1,1.2,.62,.03,dark);addBox(d,0,1.55,-.1,1.2,.62,.03,dark);addBox(d,.65,1,.1,.07,.13,.07,gold);
   addBox(worldGroup,-4.85,.75,-2.6,1.3,.13,.7,wood);addBox(worldGroup,-4.85,1.25,-2.6,.08,.85,.08,metal);addBox(worldGroup,4.9,.72,2.5,1.1,1.35,.9,wood);addWorldCollider(-4.85,-2.6,.78,.46,'side-table');addWorldCollider(4.9,2.5,.7,.62,'display-cabinet');addWorldCollider(-3.2,-5.8,.9,.18,'main-door');
-  if(chapter===2){for(let i=0;i<5;i++)addBox(worldGroup,-4.6,.2+i*.42,-8,.8,.16,1.5,wood)}
+  if(chapter===2){
+  const cabinetMat=makeMat(0x4b3023,.55),counterTop=new THREE.MeshPhysicalMaterial({color:0x67645e,roughness:.25,metalness:.28,clearcoat:.55}),steel=new THREE.MeshPhysicalMaterial({color:0x8b9291,roughness:.22,metalness:.82});
+  for(let i=0;i<3;i++){
+    const z=-3.7-i*2.05;
+    addBox(worldGroup,-5.05,.48,z,.95,.92,1.75,cabinetMat);
+    addBox(worldGroup,-5.05,.99,z,.98,.13,1.82,counterTop);
+    addBox(worldGroup,-5.05,1.45,z,.82,.78,.08,wood);
+    addBox(worldGroup,-5.05,1.45,z-.72,.82,.78,.08,wood);
+    addWorldCollider(-5.05,z,.58,.92,'kitchen-cabinet');
+  }
+  const sink=new THREE.Mesh(new THREE.BoxGeometry(.64,.06,.82),steel);sink.position.set(-5.02,1.08,-5.75);worldGroup.add(sink);
+  const faucet=new THREE.Mesh(new THREE.TorusGeometry(.12,.025,8,18,Math.PI),steel);faucet.position.set(-5.02,1.2,-5.75);faucet.rotation.z=Math.PI/2;worldGroup.add(faucet);
+  addBox(worldGroup,-4.95,1.68,-9.2,.95,.52,.08,metal);
+  addBox(worldGroup,-4.95,1.35,-9.2,.86,.55,.1,dark);
+  for(let i=0;i<4;i++){const burner=new THREE.Mesh(new THREE.TorusGeometry(.13,.025,8,18),metal);burner.rotation.x=Math.PI/2;burner.position.set(-5.05+(i%2)*.32,1.08,-9.45+Math.floor(i/2)*.42);worldGroup.add(burner)}
+  addBox(worldGroup,4.82,1.25,-8.7,1.15,2.5,.92,makeMat(0x687174,.32,.42));
+  addBox(worldGroup,4.82,1.25,-8.21,1.08,2.25,.05,steel);
+  addBox(worldGroup,4.82,1.75,-8.16,.72,.08,.045,metal);
+  addWorldCollider(4.82,-8.7,.68,.56,'fridge');
+  addBox(worldGroup,0,.86,-6.1,1.5,.12,2.25,wood);
+  for(let z=-6.8;z<=-5.3;z+=.45){const hook=addBox(worldGroup,-.4,2.15,z,.03,.42,.03,metal);hook.rotation.x=.2}
+  for(let i=0;i<3;i++){const bowl=new THREE.Mesh(new THREE.SphereGeometry(.19,14,8,0,Math.PI*2,0,Math.PI/2),steel);bowl.position.set(-.35+i*.35,.96,-6.6);worldGroup.add(bowl)}
+  addWorldCollider(0,-6.1,.85,1.2,'prep-table');
+  const warm=new THREE.PointLight(0xe6a45e,2.3,8);warm.position.set(-2.4,2.65,-6.6);worldGroup.add(warm);
+  const cold=new THREE.PointLight(0x9ab3c1,.7,7);cold.position.set(4.5,2.2,-8.4);worldGroup.add(cold);
+}
   if(chapter===4){for(let i=0;i<7;i++)addBox(worldGroup,0,.2+i*.2,-9+i*.35,2.5,.2,.35,wood)}
   if(chapter===5){for(let i=0;i<6;i++){const p=addBox(worldGroup,-5.8,2.3,-9+i*3,.13,.13,2,metal);p.rotation.x=.04}}
   if(chapter===6){const rainMat=new THREE.LineBasicMaterial({color:0x92aabd,transparent:true,opacity:.38}),pts=[];for(let i=0;i<300;i++){let x=(Math.random()-.5)*24,y=Math.random()*9,z=(Math.random()-.5)*26;pts.push(new THREE.Vector3(x,y,z),new THREE.Vector3(x-.07,y-.55,z))}worldGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),rainMat))}
