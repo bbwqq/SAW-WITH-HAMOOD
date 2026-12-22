@@ -59,8 +59,8 @@ function serverBlocked(x,z,room,radius=.28){
 function safePosition(value,player,room,timestamp=now()){
  const previous=player.position||{x:0,z:5.2,yaw:0},x=Number(value?.x),z=Number(value?.z),yaw=Number(value?.yaw);
  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(yaw))return previous;
- const elapsed=Math.max(.04,Math.min(.25,(timestamp-(player.lastMoveAt||timestamp))/1000));
- const dx=x-previous.x,dz=z-previous.z,dist=Math.hypot(dx,dz),maxDistance=4.25*elapsed+.18,scale=dist>maxDistance?maxDistance/dist:1;
+ const elapsed=Math.max(.04,Math.min(.06,(timestamp-(player.lastMoveAt||timestamp))/1000));
+ const dx=x-previous.x,dz=z-previous.z,dist=Math.hypot(dx,dz),maxDistance=4.1*elapsed+.12,scale=dist>maxDistance?maxDistance/dist:1;
  let nextX=Math.max(-5.45,Math.min(5.45,previous.x+dx*scale)),nextZ=Math.max(-11.2,Math.min(11.5,previous.z+dz*scale));
  if(serverBlocked(nextX,previous.z,room))nextX=previous.x;
  if(serverBlocked(nextX,nextZ,room))nextZ=previous.z;
