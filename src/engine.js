@@ -39,6 +39,14 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   let interactionLock=false, lastInteractionAt=0;
   let dustPoints=null,dustPositions=null,dustVelocity=null;
   let playerTorchSpot=null, playerTorchTarget=null, playerTorchLens=null, playerTorchBody=null;
+  let gltfLoaderBundlePromise=null;
+  const externalCharacterCache=new Map();
+  const EXTERNAL_CHARACTER_URLS={
+    prisoner:'https://models.codelove.in/models/military-male-01.glb',
+    operator:'https://models.codelove.in/models/military-female-02.glb',
+    mechanic:'https://models.codelove.in/models/military-male-02.glb'
+  };
+
   let fpGloveMaterial=null, fpSleeveMaterial=null, fpTorchBodyMaterial=null, fpTorchHeadMaterial=null, fpTorchGripMaterial=null, fpLensMaterial=null, fpBadge=null, flashlightFill=null; 
   let tensionBeatSecond=-1;
 
@@ -250,19 +258,174 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     p.torchBodyMat.color.setHex(torchBodyTone[l.flashlight]||torchBodyTone.warm);
     p.torchHeadMat.color.setHex(torchHeadTone[l.flashlight]||torchHeadTone.warm);
     p.torchLensMat.color.setHex(beamHex);p.torchLensMat.emissive.setHex(beamHex);p.flashlightSpot.color.setHex(beamHex);p.softFill.color.setHex(beamHex);
+    applyExternalRigAppearance(rig);
+  }
+  async function getGLTFLoaderBundle(){
+    if(!gltfLoaderBundlePromise){
+      gltfLoaderBundlePromise=Promise.all([
+        import('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js'),
+        import('https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/utils/SkeletonUtils.js')
+      ]).then(([loader,utils])=>({GLTFLoader:loader.GLTFLoader,cloneSkeleton:utils.clone}));
+    }
+    return gltfLoaderBundlePromise;
+  }
+  async function getCharacterAsset(skin){
+    const key=EXTERNAL_CHARACTER_URLS[skin]?skin:'prisoner';
+    if(!externalCharacterCache.has(key)){
+      const promise=(async()=>{
+        const {GLTFLoader}=await getGLTFLoaderBundle();
+        const loader=new GLTFLoader();
+        return loader.loadAsync(EXTERNAL_CHARACTER_URLS[key]);
+      })();
+      externalCharacterCache.set(key,promise);
+    }
+    return externalCharacterCache.get(key);
+  }
+  function chooseClip(clips,pattern){
+    return clips.find(clip=>pattern.test(clip.name||''))||null;
+  }
+  function normalizeCharacterModel(model,targetHeight=1.98){
+    model.updateMatrixWorld(true);
+    const bounds=new THREE.Box3().setFromObject(model);
+    const height=Math.max(.001,bounds.max.y-bounds.min.y);
+    const scale=targetHeight/height;
+    model.scale.setScalar(scale);
+    model.position.set(
+      -(bounds.min.x+bounds.max.x)*.5*scale,
+      -bounds.min.y*scale,
+      -(bounds.min.z+bounds.max.z)*.5*scale
+    );
+    model.updateMatrixWorld(true);
+  }
+  function applyExternalRigAppearance(rig){
+    if(!rig?.externalModel)return;
+    const outfitColors={tactical:0x59665b,work:0x826043,inmate:0x6b6660};
+    const beamColors={warm:0xffd9a0,ice:0xe5f5ff,red:0xff303b,blue:0x4f91ff,yellow:0xffc34c};
+    const beam=beamColors[state.loadout.flashlight]||beamColors.warm;
+    rig.externalModel.traverse(object=>{
+      if(!object.isMesh)return;
+      const name=(object.name||'').toLowerCase();
+      if(/helmet|cap|hat|headgear/.test(name))object.visible=state.loadout.cap!=='none';
+      if(/goggle|glasses|eyewear/.test(name))object.visible=state.loadout.glasses!=='none';
+      if(/balaclava|face.?mask|gas.?mask/.test(name))object.visible=state.loadout.head!=='bare';
+      const materials=Array.isArray(object.material)?object.material:[object.material];
+      for(const material of materials){
+        if(!material)continue;
+        if(!material.userData.sawBaseColor&&material.color){
+          material.userData.sawBaseColor=material.color.clone();
+        }
+        if(material.color&&/(uniform|jacket|shirt|cloth|fabric|pants|trouser|vest|sleeve)/.test((material.name||name).toLowerCase())){
+          const tint=new THREE.Color(outfitColors[state.loadout.outfit]||outfitColors.tactical);
+          material.color.copy(material.userData.sawBaseColor||new THREE.Color(0xffffff)).lerp(tint,.18);
+        }
+        if(material.roughness!==undefined&&/metal|armor|armour|helmet|vest/.test((material.name||name).toLowerCase())){
+          material.roughness=Math.min(.94,Math.max(.38,material.roughness));
+        }
+      }
+    });
+    if(rig.externalSpot)rig.externalSpot.color.setHex(beam);
+    if(rig.externalLens?.material){
+      rig.externalLens.material.color.setHex(beam);
+      rig.externalLens.material.emissive.setHex(beam);
+    }
+  }
+  function addExternalFlashlight(rig){
+    const prop=new THREE.Group();
+    const bodyMat=new THREE.MeshStandardMaterial({color:0x4b5558,metalness:.82,roughness:.36});
+    const gripMat=new THREE.MeshStandardMaterial({color:0x252a2c,metalness:.28,roughness:.82});
+    const lensMat=new THREE.MeshStandardMaterial({color:0xffd9a0,emissive:0xffd9a0,emissiveIntensity:1.4,metalness:.18,roughness:.18});
+    const barrel=cylinder(prop,0,0,0,.052,.052,.34,bodyMat,20,[Math.PI/2,0,0]);
+    const head=cylinder(prop,0,0,.185,.083,.071,.115,bodyMat,24,[Math.PI/2,0,0]);
+    const lens=cylinder(prop,0,0,.251,.066,.066,.018,lensMat,24,[Math.PI/2,0,0]);
+    for(let i=0;i<3;i++)cylinder(prop,0,0,-.11+i*.09,.056,.056,.019,gripMat,18,[Math.PI/2,0,0]);
+    prop.position.set(.24,1.12,.19);
+    prop.rotation.x=-.10;
+    rig.group.add(prop);
+    const target=new THREE.Object3D();target.position.set(.24,1.03,7.4);rig.group.add(target);
+    const spot=new THREE.SpotLight(0xffd9a0,0,18,Math.PI/7,.48,1.35);
+    spot.position.set(.24,1.12,.35);spot.castShadow=true;spot.shadow.mapSize.set(512,512);
+    rig.group.add(spot);spot.target=target;
+    rig.externalTorch=prop;rig.externalSpot=spot;rig.externalTarget=target;rig.externalLens=lens;
+    applyExternalRigAppearance(rig);
+  }
+  async function loadExternalCharacter(rig,skin,kind){
+    if(!rig)return;
+    const token=(rig.externalLoadToken||0)+1;rig.externalLoadToken=token;
+    try{
+      const [gltf,{cloneSkeleton}]=await Promise.all([getCharacterAsset(skin),getGLTFLoaderBundle()]);
+      if(rig.externalLoadToken!==token)return;
+      const model=cloneSkeleton(gltf.scene);
+      normalizeCharacterModel(model,1.98);
+      model.traverse(object=>{
+        if(object.isMesh){
+          object.userData.sawExternalCharacter=true;
+          object.castShadow=true;object.receiveShadow=true;
+          if(Array.isArray(object.material))object.material.forEach(mat=>{if(mat)mat.needsUpdate=true;});
+          else if(object.material)object.material.needsUpdate=true;
+        }
+      });
+      if(rig.externalModel)rig.group.remove(rig.externalModel);
+      // Keep the fallback geometry hidden but intact in case the skin is changed to a skin whose file cannot load.
+      rig.group.traverse(object=>{
+        if(object.isMesh&&!object.userData.sawExternalCharacter)object.visible=false;
+      });
+      model.rotation.y=0;
+      rig.group.add(model);rig.externalModel=model;rig.externalModelSkin=skin;
+      if(rig.parts?.plinth)rig.parts.plinth.visible=false;
+      if(rig.parts?.ring)rig.parts.ring.visible=false;
+      if(rig.parts?.accent)rig.parts.accent.visible=false;
+      if(rig.parts?.flashlightGroup)rig.parts.flashlightGroup.visible=false;
+      if(rig.parts?.flashlightSpot)rig.parts.flashlightSpot.intensity=0;
+      if(rig.parts?.softFill)rig.parts.softFill.intensity=0;
+      const idle=chooseClip(gltf.animations||[],/idle|stand|breath/i);
+      const walk=chooseClip(gltf.animations||[],/walk|run/i);
+      rig.externalMixer=gltf.animations?.length?new THREE.AnimationMixer(model):null;
+      rig.externalIdleAction=rig.externalMixer&&idle?rig.externalMixer.clipAction(idle):null;
+      rig.externalWalkAction=rig.externalMixer&&walk?rig.externalMixer.clipAction(walk):null;
+      rig.externalActiveAction=null;
+      if(rig.externalIdleAction){rig.externalActiveAction=rig.externalIdleAction;rig.externalIdleAction.play();}
+      addExternalFlashlight(rig);applyExternalRigAppearance(rig);
+      document.body.dataset[kind+'Character']='high-detail';
+      document.body.dataset.characterAsset=skin;
+    }catch(error){
+      if(rig.externalLoadToken!==token)return;
+      console.warn('High-detail character unavailable; using procedural fallback:',error);
+      document.body.dataset[kind+'Character']='fallback';
+    }
+  }
+  function updateCharacterAnimation(rig,dt,shouldWalk=false){
+    if(!rig)return;
+    const next=shouldWalk?rig.externalWalkAction:rig.externalIdleAction;
+    if(next&&next!==rig.externalActiveAction){
+      rig.externalActiveAction?.fadeOut(.18);
+      next.reset().fadeIn(.18).play();rig.externalActiveAction=next;
+    }
+    if(rig.externalMixer)rig.externalMixer.update(dt);
+    else if(rig.externalModel){
+      rig.externalModel.position.y=Math.sin(performance.now()*.0018)*.008;
+    }
   }
   function buildLobbyAvatar(){
     if(lobbyAvatar)scene.remove(lobbyAvatar);
     lobbyRig=createHumanoidRig();lobbyAvatar=lobbyRig.group;lobbyAvatar.position.set(0,0,-1.45);scene.add(lobbyAvatar);
-    avatarParts=lobbyRig.parts;playerTorchSpot=lobbyRig.parts.flashlightSpot;playerTorchTarget=lobbyRig.parts.flashlightTarget;playerTorchLens=lobbyRig.parts.torchLens;playerTorchBody=lobbyRig.parts.torchBody;applyRigLoadout(lobbyRig);document.body.dataset.lobbyAvatar='ready';
+    avatarParts=lobbyRig.parts;playerTorchSpot=lobbyRig.parts.flashlightSpot;playerTorchTarget=lobbyRig.parts.flashlightTarget;playerTorchLens=lobbyRig.parts.torchLens;playerTorchBody=lobbyRig.parts.torchBody;applyRigLoadout(lobbyRig);
+    document.body.dataset.lobbyAvatar='ready';document.body.dataset.lobbyCharacter='loading';
+    loadExternalCharacter(lobbyRig,state.loadout.skin,'lobby');
   }
   function buildGameAvatar(){
     if(gameAvatar)scene.remove(gameAvatar);
     gameRig=createHumanoidRig();gameAvatar=gameRig.group;gameAvatar.position.set(player.x,0,player.z);gameAvatar.rotation.y=Math.PI;
     gameRig.parts.plinth.visible=false;gameRig.parts.ring.visible=false;gameRig.parts.accent.visible=false;
-    scene.add(gameAvatar);playerTorchSpot=gameRig.parts.flashlightSpot;playerTorchTarget=gameRig.parts.flashlightTarget;playerTorchLens=gameRig.parts.torchLens;playerTorchBody=gameRig.parts.torchBody;applyRigLoadout(gameRig);document.body.dataset.gameAvatar='ready';
+    scene.add(gameAvatar);playerTorchSpot=gameRig.parts.flashlightSpot;playerTorchTarget=gameRig.parts.flashlightTarget;playerTorchLens=gameRig.parts.torchLens;playerTorchBody=gameRig.parts.torchBody;applyRigLoadout(gameRig);
+    document.body.dataset.gameAvatar='ready';document.body.dataset.gameCharacter='loading';
+    loadExternalCharacter(gameRig,state.loadout.skin,'game');
   }
-  function updateAvatarAppearance(){applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);}
+  function updateAvatarAppearance(){
+    applyRigLoadout(lobbyRig);applyRigLoadout(gameRig);
+    if(lobbyRig&&lobbyRig.externalModelSkin!==state.loadout.skin)loadExternalCharacter(lobbyRig,state.loadout.skin,'lobby');
+    if(gameRig&&gameRig.externalModelSkin!==state.loadout.skin)loadExternalCharacter(gameRig,state.loadout.skin,'game');
+    applyExternalRigAppearance(lobbyRig);applyExternalRigAppearance(gameRig);
+  }
   function updateSelectedStage(stage){
     state.selectedStage=Math.max(1,Math.min(Number(state.progress.unlocked)||1,Number(stage)||1));
     try{localStorage.setItem(selectedStageKey,String(state.selectedStage));}catch{}
@@ -561,12 +724,12 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   }
   function setQuality(level){
     state.settings.quality=level;
-    const ratio=level==='low'?.78:level==='high'?Math.min(window.devicePixelRatio||1,2):Math.min(window.devicePixelRatio||1,1.25);
+    const ratio=level==='low'?.85:level==='high'?Math.min(window.devicePixelRatio||1,2):Math.min(window.devicePixelRatio||1,1.35);
     renderer?.setPixelRatio(ratio);
     document.body.dataset.graphicsQuality=level;
     document.body.dataset.rendererPixelRatio=String(ratio);
-    if(scene)scene.fog.density=level==='low'?.034:level==='high'?.021:.026;
-    if(renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=level==='high'?1.48:1.22;renderer.shadowMap.enabled=level!=='low';}
+    if(scene)scene.fog.density=level==='low'?.032:level==='high'?.014:.021;
+    if(renderer){renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=level==='high'?1.42:1.22;renderer.shadowMap.enabled=level!=='low';}
     if(level==='high'){if(postMode==='off')enableBloom();}else if(composer){composer.dispose();composer=null;bloomPass=null;postMode='off';}
   }
 
@@ -600,9 +763,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
         const sway=moving?Math.sin(t*10)*.025:Math.sin(t*1.8)*.009;
         gameRig.parts.torso.position.y=1.34+sway;
         gameRig.parts.head.position.y=2.03+sway;
-        gameRig.parts.flashlightSpot.intensity=state.flashlight?(7+40*Math.max(0,state.battery/100)):0;
+        gameRig.parts.flashlightSpot.intensity=gameRig.externalSpot?0:(state.flashlight?(7+40*Math.max(0,state.battery/100)):0);
         gameRig.parts.softFill.intensity=state.flashlight?(.15+1.1*Math.max(0,state.battery/100)):0;
       }
+      if(gameRig?.externalSpot)gameRig.externalSpot.intensity=state.flashlight?(8+42*Math.max(0,state.battery/100)):0;
     }
     viewModel.visible=false;flashlight.intensity=0;if(flashlightFill)flashlightFill.intensity=0;
     document.body.dataset.cameraMode='third-person';
@@ -737,9 +901,10 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&state.phase==='playing')pauseGame();});
 
   function renderLoop(now){requestAnimationFrame(renderLoop);if(!rendererReady)return;const dt=Math.min(.05,clock.getDelta());if(state.screen==='game'&&state.phase==='playing'){
-      movePlayer(dt);if(state.flashlight){state.battery=Math.max(0,state.battery-dt*(100/Math.max(1,state.initialSeconds)));if(state.battery<=0){state.flashlight=false;$('flashToggle').classList.add('off');toast('نفدت بطارية الكشاف');}}
+      movePlayer(dt);updateCharacterAnimation(gameRig,dt,moving);if(state.flashlight){state.battery=Math.max(0,state.battery-dt*(100/Math.max(1,state.initialSeconds)));if(state.battery<=0){state.flashlight=false;$('flashToggle').classList.add('off');toast('نفدت بطارية الكشاف');}}
       if(now-state.lastSecond>=1000){state.seconds=Math.max(0,state.seconds-(now-state.lastSecond)/1000);state.lastSecond=now;const second=Math.ceil(state.seconds);if(state.seconds<=15&&state.seconds>0&&second!==tensionBeatSecond){tensionBeatSecond=second;sfx(52,.16,'sine',.18);setTimeout(()=>sfx(42,.13,'sine',.15),155);}if(state.seconds<=0)loseStage();updateHUD();}
     }
+    updateCharacterAnimation(lobbyRig,dt,false);
     if(camera){
       if(state.screen==='game'){updateCamera(now/1000);lookAtTarget();}
       else{
@@ -748,7 +913,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
         if(playerTorchSpot)playerTorchSpot.intensity=0;
         if(lobbyRig?.parts?.flashlightSpot)lobbyRig.parts.flashlightSpot.intensity=state.screen==='lobby'?18:0;
         if(gameRig?.parts?.flashlightSpot)gameRig.parts.flashlightSpot.intensity=0;
-        if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible){lobbyAvatar.rotation.y=avatarRotation;const idle=Math.sin(now*.0021)*.018;if(lobbyRig?.parts?.torso)lobbyRig.parts.torso.position.y=1.34+idle;if(lobbyRig?.parts?.head)lobbyRig.parts.head.position.y=2.03+idle;}}
+        if(lobbyAvatar){lobbyAvatar.visible=state.screen==='lobby';if(lobbyAvatar.visible){lobbyAvatar.rotation.y=avatarRotation;const idle=Math.sin(now*.0021)*.018;if(lobbyRig?.parts?.torso)lobbyRig.parts.torso.position.y=1.34+idle;if(lobbyRig?.parts?.head)lobbyRig.parts.head.position.y=2.03+idle;if(lobbyRig?.externalSpot)lobbyRig.externalSpot.intensity=18;}}
         if(gameAvatar)gameAvatar.visible=false;
       }
       for(const l of redLights){const pulse=Math.max(0,Math.sin(now*.0034+l.phase));l.light.intensity=.55+4.9*Math.pow(pulse,2.6);}
