@@ -29,7 +29,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   if(!Array.isArray(state.progress.ownedItems))state.progress.ownedItems=[];
 
   try { Object.assign(state.loadout, JSON.parse(localStorage.getItem(loadoutKey) || '{}')); } catch {}
-  try { state.selectedStage = Math.max(1, Math.min(4, Number(localStorage.getItem(selectedStageKey)) || 1)); } catch { state.selectedStage = 1; }
+  try { state.selectedStage = Math.max(1, Math.min(Number(state.progress.unlocked)||1, Number(localStorage.getItem(selectedStageKey)) || 1)); } catch { state.selectedStage = 1; }
   if (state.settings.quality !== 'low') state.settings.quality = 'high';
   state.unlocked = Math.max(1,Math.min(4,Number(state.progress.unlocked)||1));
 
@@ -190,7 +190,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
     updateAvatarAppearance();
   }
   function updateSelectedStage(stage){
-    state.selectedStage=Math.max(1,Math.min(4,Number(stage)||1));
+    state.selectedStage=Math.max(1,Math.min(Number(state.progress.unlocked)||1,Number(stage)||1));
     try{localStorage.setItem(selectedStageKey,String(state.selectedStage));}catch{}
     updateLoadoutUI();fillStageCards();
   }
@@ -460,6 +460,7 @@ import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.m
   function doInteract(){if(!state.target){toast('وجّه النظر نحو شيء يمكنك التفاعل معه');return;}const action=state.target.userData.action;action();sfx(250,.07,'square',.12);}
 
   function stageBrief(stage){
+    if(Number(stage)>(Number(state.progress.unlocked)||1)){toast('هذا الاختبار لم يُفتح بعد');return;}
     if(lobbyAvatar)lobbyAvatar.visible=false;
     document.querySelectorAll('.screen').forEach(el=>el.classList.remove('active'));
     state.screen='game';
