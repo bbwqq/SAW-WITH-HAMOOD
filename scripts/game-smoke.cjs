@@ -2,9 +2,38 @@ const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
+const BUILD = '05.2-third-person-ready';
+const GAME_URL = 'https://bbwqq.github.io/SAW-WITH-HAMOOD/';
+
+function secondsFromClock(value) {
+  const match = /^([0-9]{2}):([0-9]{2})$/.exec((value || '').trim());
+  return match ? Number(match[1]) * 60 + Number(match[2]) : NaN;
+}
+
+function verifyKeyAndCameraSource() {
+  const source = fs.readFileSync('src/engine.js', 'utf8');
+  assert(source.includes('function createHumanoidRig()'), '3D humanoid rig is missing');
+  assert(source.includes('function buildGameAvatar()'), 'Third-person game avatar builder is missing');
+  assert(source.includes("camera.lookAt(player.x-Math.sin(yaw)*.55"), 'Third-person follow camera is missing');
+  assert(source.includes('new THREE.TorusGeometry(.105,.024,10,32)'), 'Antique key ring mesh is missing');
+  assert(source.includes('metalness:.72,roughness:.43,map:rustTex,normalMap:metalNormal,roughnessMap:metalRough'), 'Key rust/metal PBR material is missing');
+  assert(source.includes('let isCollected=false;'), 'Key collection guard is missing');
+  assert(source.includes('isCollected=true;state.stageData.hasKey=true;keyHitbox.visible=false;keyGroup.visible=false;'), 'Key does not disable itself immediately on collection');
+  assert(source.includes("interactables=interactables.filter(item=>item!==keyGroup)"), 'Collected key is not removed from interaction targets');
+  assert(source.includes("toast('تم التقاط مفتاح الزنزانة')"), 'Key pickup notification is missing');
+  assert(source.includes('state.interactionLocked'), 'Interaction debounce lock is missing');
+  assert(source.includes('renderer?.setPixelRatio(ratio)'), 'Graphics pixel ratio is not applied');
+  assert(source.includes('function pullLever(number,handle)'), 'Stage 2 lever puzzle is missing');
+  assert(source.includes('const expected=[3,1,2][state.stageData.levers.length]'), 'Stage 2 difficulty sequence is missing');
+  assert(source.includes("1:{name:'الزنزانة المغلقة',time:78"), 'Stage 1 timer difficulty is missing');
+  return {humanoidRig:true,thirdPersonCamera:true,antiquePbrKey:true,keyDebounce:true,stageDifficulty:true};
+}
+
 (async () => {
   const output = 'test-output';
   fs.mkdirSync(output, { recursive: true });
+  const staticChecks = verifyKeyAndCameraSource();
+
   const browser = await chromium.launch({
     headless: true,
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--enable-webgl', '--use-gl=angle', '--use-angle=swiftshader']
@@ -16,8 +45,14 @@ const fs = require('node:fs');
         music: 0, sfx: 0, voice: 0, sensitivity: 65, quality: 'high'
       }));
       localStorage.setItem('saw_with_hamood_progress_v2', JSON.stringify({
-        unlocked: 4, completed: [1, 2, 3], codeOne: '417', codeThree: '583'
+        unlocked: 4, completed: [1, 2, 3], codeOne: '417', codeThree: '583',
+        scrap: 75, ownedItems: []
       }));
+      localStorage.setItem('saw_with_hamood_loadout_v1', JSON.stringify({
+        skin: 'prisoner', head: 'iron', cap: 'tactical', glasses: 'tactical',
+        outfit: 'tactical', gloves: 'black', flashlight: 'warm', beamColor: 'warm', badge: 'none'
+      }));
+      localStorage.setItem('saw_with_hamood_selected_stage_v1', '1');
       localStorage.setItem('saw_intro_seen_v2', '0');
     });
   }
@@ -29,13 +64,13 @@ const fs = require('node:fs');
 
     let response;
     if (live) {
-      for (let attempt = 0; attempt < 24; attempt++) {
-        response = await page.goto('https://bbwqq.github.io/SAW-WITH-HAMOOD/?smoke=' + Date.now() + '-' + attempt, {
+      for (let attempt = 0; attempt < 28; attempt++) {
+        response = await page.goto(GAME_URL + '?smoke=' + Date.now() + '-' + attempt, {
           waitUntil: 'domcontentloaded', timeout: 60000
         });
         assert(response && response.ok(), 'Published site did not return HTTP 200');
         const build = await page.locator('meta[name="game-build"]').getAttribute('content').catch(() => null);
-        if (build === '05.1-third-person-pro') break;
+        if (build === BUILD) break;
         await page.waitForTimeout(2500);
       }
     } else {
@@ -55,14 +90,15 @@ const fs = require('node:fs');
     assert.equal(loaderError, '', label + ' loader reported: ' + loaderError);
     if (live) {
       const build = await page.locator('meta[name="game-build"]').getAttribute('content');
-      assert.equal(build, '05.1-third-person-pro', 'Published site is not serving the new cinematic build');
+      assert.equal(build, BUILD, 'Published site is not serving build ' + BUILD);
     }
 
     const canvas = page.locator('#view');
     await canvas.waitFor({ state: 'visible', timeout: 15000 });
     const canvasState = await canvas.evaluate(el => ({
-      width: el.width,
-      height: el.height,
+      width: el.width, height: el.height,
+      cssWidth: window.innerWidth,
+      dpr: window.devicePixelRatio,
       webgl: Boolean(el.getContext('webgl2') || el.getContext('webgl'))
     }));
     assert(canvasState.width > 0 && canvasState.height > 0 && canvasState.webgl,
@@ -73,68 +109,126 @@ const fs = require('node:fs');
       await page.locator('#enterLobby').click();
     }
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
+    assert.equal(await page.locator('.prep-profile').count(), 1, label + ' profile column missing');
+    assert.equal(await page.locator('.prep-showroom').count(), 1, label + ' character showroom column missing');
+    assert.equal(await page.locator('.wardrobe-panel').count(), 1, label + ' wardrobe column missing');
+    assert.equal(await page.locator('.prep-bottom-bar').count(), 1, label + ' bottom action bar missing');
     assert.equal(await page.locator('.wardrobe-tab').count(), 5, label + ' should show five wardrobe tabs');
-    assert.equal(await page.locator('.wardrobe-item[data-slot="flashlight"]').count(), 5, label + ' should show five flashlight color options');
+    assert.equal(await page.locator('.wardrobe-item[data-slot="flashlight"]').count(), 5, label + ' should show five flashlight colours');
+    assert.equal(await page.locator('.wardrobe-item[data-slot="cap"]').count(), 3, label + ' should show cap options');
+    assert.equal(await page.locator('.wardrobe-item[data-slot="glasses"]').count(), 3, label + ' should show eyewear options');
+    assert.equal(await page.locator('#avatarDrag').count(), 1, label + ' character rotation surface missing');
+    assert.equal(await page.locator('#inventory').count(), 1, label + ' inventory HUD missing');
+    assert.equal(await page.locator('.third-person-label').count(), 1, label + ' third-person HUD label missing');
+    assert.equal(await page.locator('body').getAttribute('data-lobby-avatar'), 'ready', label + ' 3D lobby avatar not initialized');
     await page.screenshot({ path: output + '/' + label + '-prep-lobby.png' });
+
+    // Rotate the actual 3D lobby character with mouse/touch-compatible pointer events.
+    const avatar = page.locator('#avatarDrag');
+    const avatarBox = await avatar.boundingBox();
+    assert(avatarBox, label + ' avatar rotation surface has no layout box');
+    await page.mouse.move(avatarBox.x + avatarBox.width * .45, avatarBox.y + avatarBox.height * .55);
+    await page.mouse.down();
+    await page.mouse.move(avatarBox.x + avatarBox.width * .68, avatarBox.y + avatarBox.height * .55, {steps:6});
+    await page.mouse.up();
+    const rotation = Number(await avatar.getAttribute('data-rotation'));
+    assert(Number.isFinite(rotation) && Math.abs(rotation) > 0.01, label + ' lobby avatar did not rotate');
+
+    // Equip a different skin, cap, eyewear, jacket, gloves and flashlight colour.
     await page.locator('.wardrobe-tab[data-tab="skin"]').click();
     await page.locator('.wardrobe-item[data-slot="skin"][data-value="operator"]').click();
+    await page.locator('.wardrobe-tab[data-tab="head"]').click();
+    await page.locator('.wardrobe-item[data-slot="cap"][data-value="black"]').click();
+    await page.locator('.wardrobe-item[data-slot="glasses"][data-value="clear"]').click();
+    await page.locator('.wardrobe-tab[data-tab="outfit"]').click();
+    await page.locator('.wardrobe-item[data-slot="outfit"][data-value="work"]').click();
+    await page.locator('.wardrobe-tab[data-tab="gloves"]').click();
+    await page.locator('.wardrobe-item[data-slot="gloves"][data-value="brown"]').click();
     await page.locator('.wardrobe-tab[data-tab="accessories"]').click();
-    await page.locator('.wardrobe-item[data-slot="flashlight"][data-value="blue"]').click();
+    await page.locator('.wardrobe-item[data-slot="flashlight"][data-value="red"]').click();
+
     const savedLoadout = await page.evaluate(() => JSON.parse(localStorage.getItem('saw_with_hamood_loadout_v1') || '{}'));
-    assert.equal(savedLoadout.skin, 'operator', label + ' skin was not saved locally');
-    assert.equal(savedLoadout.flashlight, 'blue', label + ' flashlight was not saved locally');
+    assert.deepEqual(
+      {skin:savedLoadout.skin,cap:savedLoadout.cap,glasses:savedLoadout.glasses,outfit:savedLoadout.outfit,gloves:savedLoadout.gloves,flashlight:savedLoadout.flashlight},
+      {skin:'operator',cap:'black',glasses:'clear',outfit:'work',gloves:'brown',flashlight:'red'},
+      label + ' wardrobe changes were not saved locally'
+    );
     await page.screenshot({ path: output + '/' + label + '-wardrobe.png' });
+
+    // Store, achievements and original settings remain connected.
+    await page.locator('#store').click();
+    await page.waitForFunction(() => document.querySelector('#storePanel')?.classList.contains('active'));
+    await page.locator('.store-unlock[data-unlock="saw"]').click();
+    assert.equal((await page.locator('.store-unlock[data-unlock="saw"]').textContent()).trim(),'تم الفتح',label + ' store badge unlock failed');
+    await page.locator('#storeBack').click();
+
     await page.locator('#achievementsQuick').click();
     await page.waitForFunction(() => document.querySelector('#achievementsPanel')?.classList.contains('active'));
-    assert.equal(await page.locator('.achievement-card.unlocked').count(), 3, label + ' achievement progress missing');
+    assert.equal(await page.locator('.achievement-card.unlocked').count(),3,label + ' achievement progress missing');
     await page.locator('#achievementsBack').click();
-
 
     await page.locator('#settings').click();
     await page.waitForFunction(() => document.querySelector('#settingsPanel')?.classList.contains('active'));
     const graphicsQuality = await page.locator('#quality').inputValue();
-    assert.equal(graphicsQuality, 'high', label + ' default graphics quality is not high');
+    const renderDpr = Number(await page.locator('body').getAttribute('data-renderer-pixel-ratio'));
+    assert.equal(graphicsQuality,'high',label + ' default graphics quality is not high');
+    assert(renderDpr >= 1.5,label + ' high graphics setting did not apply high pixel ratio: ' + renderDpr);
     await page.locator('#settingsBack').click();
 
     await page.locator('#selectTest').click();
     await page.waitForFunction(() => document.querySelector('#stageSelect')?.classList.contains('active'));
     const stageCount = await page.locator('.stage-card').count();
     const unlockedCount = await page.locator('.stage-card:not([disabled])').count();
-    assert.equal(stageCount, 4, label + ' should display four stages');
-    assert.equal(unlockedCount, 4, label + ' should allow selecting all stages in the test profile');
+    assert.equal(stageCount,4,label + ' should display four stages');
+    assert.equal(unlockedCount,4,label + ' should allow selecting all test-profile stages');
     await page.screenshot({ path: output + '/' + label + '-stage-select.png' });
 
     await page.locator('.stage-card:not([disabled])').first().click();
     await page.waitForFunction(() => document.querySelector('#lobby')?.classList.contains('active'));
+    assert.equal((await page.locator('#selectedTestTitle').textContent()).trim(),'الزنزانة المغلقة',label + ' selected test label mismatch');
     await page.locator('#play').click();
     await page.waitForFunction(() => document.querySelector('#modalRoot')?.classList.contains('active'));
+    assert.equal(await page.locator('body').getAttribute('data-camera-mode'),'third-person',label + ' stage did not set third-person camera mode');
+    assert.equal(await page.locator('body').getAttribute('data-game-avatar'),'ready',label + ' third-person game avatar not created');
     await page.screenshot({ path: output + '/' + label + '-stage-brief.png' });
+
     await page.locator('#briefStart').click();
-    await page.waitForFunction(() => {
-      const value = document.querySelector('#timer')?.textContent?.trim();
-      return value && value !== '01:30' && value !== '00:00';
-    }, null, { timeout: 15000 });
+    await page.waitForFunction(() => document.querySelector('#timer')?.textContent?.trim() !== '01:18', null, {timeout:18000});
+    await page.waitForFunction(() => document.body.dataset.playerPosition?.length > 0,{timeout:5000}).catch(()=>{});
+    const beforeMove = await page.locator('body').getAttribute('data-player-position');
 
-    const timer = (await page.locator('#timer').textContent()).trim();
-    assert.match(timer, /^01:1[0-9]$/, label + ' first-stage timer did not count down: ' + timer);
-    await page.screenshot({ path: output + '/' + label + '-gameplay.png' });
-    assert.deepEqual(errors, [], label + ' uncaught browser errors: ' + errors.join(' | '));
+    // Move with the on-screen mobile joystick and verify the player position follows.
+    const joyBox = await page.locator('#joystick').boundingBox();
+    assert(joyBox,label + ' mobile joystick is missing');
+    const joyX=joyBox.x+joyBox.width/2,joyY=joyBox.y+joyBox.height/2;
+    await page.mouse.move(joyX,joyY);
+    await page.mouse.down();
+    await page.mouse.move(joyX+18,joyY-18,{steps:4});
+    await page.waitForTimeout(650);
+    await page.mouse.up();
+    const afterMove=await page.locator('body').getAttribute('data-player-position');
+    assert(beforeMove!==afterMove,label + ' third-person character did not move with the joystick');
+    const timer=secondsFromClock(await page.locator('#timer').textContent());
+    assert(Number.isFinite(timer)&&timer>=65&&timer<=78,label + ' stage timer did not run: '+timer);
+    await page.screenshot({ path: output + '/' + label + '-third-person-gameplay.png' });
+    assert.deepEqual(errors,[],label + ' uncaught browser errors: '+errors.join(' | '));
 
-    return { httpStatus: response.status(), build: live ? '05.1-third-person-pro' : 'local', canvas: canvasState,
-      quality: graphicsQuality, stages: stageCount, unlockedStages: unlockedCount, timer, uncaughtErrors: errors.length };
+    return {
+      httpStatus:response.status(),build:live?BUILD:'local',canvas:canvasState,
+      renderPixelRatio:renderDpr,quality:graphicsQuality,avatarRotation:rotation,
+      wardrobeTabs:5,flashlightColours:5,stages:stageCount,unlockedStages:unlockedCount,
+      cameraMode:'third-person',avatarPositionChanged:beforeMove!==afterMove,
+      timerRemaining:timer,uncaughtErrors:errors.length,savedLoadout
+    };
   }
 
   try {
-    const localPage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    const localResult = await exerciseGame(localPage, 'local', false);
-    const livePage = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
-    const liveResult = await exerciseGame(livePage, 'published', true);
-
-    console.log(JSON.stringify({ result: 'PASS', local: localResult, published: liveResult, screenshots: output }, null, 2));
+    const localPage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+    const localResult=await exerciseGame(localPage,'local',false);
+    const livePage=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+    const liveResult=await exerciseGame(livePage,'published',true);
+    console.log(JSON.stringify({result:'PASS',staticChecks,local:localResult,published:liveResult,screenshots:output},null,2));
   } finally {
     await browser.close();
   }
-})().catch(error => {
-  console.error(error);
-  process.exit(1);
-});
+})().catch(error=>{console.error(error);process.exit(1);});
