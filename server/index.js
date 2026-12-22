@@ -127,7 +127,7 @@ function handle(ws,msg){
   }
   case 'move':{
    const room=rooms.get(client.roomCode),p=room?.players.get(client.id);if(!p||!room.started)return;
-   p.position=safePosition(msg.position,p,room,now());p.lastMoveAt=now();
+   p.position=safePosition(msg.position,p,room,now());p.lastMoveAt=now();send(ws,{type:'moveAck',position:p.position});
    for(const other of room.players.values())if(other.id!==p.id)send(other.ws,{type:'playerMoved',player:publicPlayer(p)});
    break;
   }
