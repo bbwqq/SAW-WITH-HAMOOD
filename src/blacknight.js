@@ -151,8 +151,8 @@ function buildPreviewCharacter(){
  const pedestal=new THREE.Mesh(new THREE.BoxGeometry(5.25,.09,1.1),makeMat(0x211f1d,.38,.5));pedestal.position.set(0,.02,0);previewRoot.add(pedestal);
  const roster=[];
  for(let i=0;i<4;i++){
-  const rig=makeOperative(previewRoot,i,.88);rig.position.set((i-1.5)*1.25,.08,0);rig.rotation.y= i===selectedCharacter?.06:Math.PI*.04;rig.userData.idleOffset=i*.8;roster.push(rig);
-  const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.018,8,36),new THREE.MeshStandardMaterial({color:i===selectedCharacter?0xd1a16e:0x55504a,emissive:i===selectedCharacter?0x8f4527:0x111111,emissiveIntensity:i===selectedCharacter?.7:.1,metalness:.55,roughness:.4}));
+  const rig=makeOperative(previewRoot,i,.88);rig.position.set((i-1.5)*1.25,.08,0);rig.rotation.y= i===selectedCharacter ? 0.06 : Math.PI*0.04;rig.userData.idleOffset=i*.8;roster.push(rig);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(.38,.018,8,36),new THREE.MeshStandardMaterial({color:i===selectedCharacter?0xd1a16e:0x55504a,emissive:i===selectedCharacter?0x8f4527:0x111111,emissiveIntensity:i===selectedCharacter ? 0.7 : 0.1,metalness:.55,roughness:.4}));
   ring.rotation.x=Math.PI/2;ring.position.set((i-1.5)*1.25,.085,.05);previewRoot.add(ring);
  }
  previewRoot.userData.roster=roster;
