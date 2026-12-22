@@ -1,4 +1,4 @@
-let THREE;
+import * as THREE from 'three';
 
 (() => {
   'use strict';
@@ -310,10 +310,7 @@ let THREE;
   async function boot(){
     const fill=$('loadFill'),pct=$('loadPercent');let progress=0;const timer=setInterval(()=>{progress=Math.min(82,progress+Math.random()*8+3);fill.style.width=progress+'%';pct.textContent=Math.floor(progress)+'%';},100);
     try{
-      // Dynamic import means a CDN/network failure is caught and reported instead of leaving an endless loader.
-      const loadWithTimeout=url=>Promise.race([import(url),new Promise((_,reject)=>setTimeout(()=>reject(new Error('module load timeout')),14000))]);
-      try{THREE=await loadWithTimeout('https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js');}
-      catch(firstError){THREE=await loadWithTimeout('https://unpkg.com/three@0.164.1/build/three.module.js');}
+      // Three.js is imported by the module loader before this file executes.
       const ok=initThree();
       if(!ok)throw new Error('WebGL renderer could not be initialized');
       createRoom(0);requestAnimationFrame(renderLoop);
@@ -321,7 +318,7 @@ let THREE;
       if(localStorage.getItem('saw_intro_seen_v2')==='1')showScreen('lobby');else showScreen('intro');
     }catch(error){
       clearInterval(timer);fill.style.width='100%';pct.textContent='100%';
-      $('loadError').textContent='تعذّر تحميل محرك Three.js. تأكد من اتصال الإنترنت ثم أعد تحميل الصفحة. إذا تكرر الخطأ جرّب شبكة أخرى أو متصفحاً محدثاً.';
+      $('loadError').textContent='تعذّر تشغيل الرسوميات ثلاثية الأبعاد. حدّث المتصفح أو جرّب فتح اللعبة في Safari مباشرة.';
       console.error('Game boot failed:',error);
       const retry=document.createElement('button');retry.className='btn primary';retry.textContent='إعادة المحاولة';retry.onclick=()=>location.reload();$('loader').querySelector('.stack').appendChild(retry);
     }
