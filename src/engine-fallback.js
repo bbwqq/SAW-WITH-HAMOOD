@@ -291,17 +291,25 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
     return clips.find(clip=>pattern.test(clip.name||''))||null;
   }
   function normalizeCharacterModel(model,targetHeight=1.98){
+    // Keep authoring transforms: many GLBs use a non-unit root scale and/or offset.
     model.updateMatrixWorld(true);
-    const bounds=new THREE.Box3().setFromObject(model);
-    const height=Math.max(.001,bounds.max.y-bounds.min.y);
-    const scale=targetHeight/height;
-    model.scale.setScalar(scale);
-    model.position.set(
-      -(bounds.min.x+bounds.max.x)*.5*scale,
-      -bounds.min.y*scale,
-      -(bounds.min.z+bounds.max.z)*.5*scale
-    );
+    let bounds=new THREE.Box3().setFromObject(model);
+    let size=bounds.getSize(new THREE.Vector3());
+    // Repair uncommon Z-up / X-up exports before framing the standing character.
+    if(size.z>size.y*1.18&&size.z>size.x*1.18)model.rotation.x-=Math.PI/2;
+    else if(size.x>size.y*1.18&&size.x>size.z*1.18)model.rotation.z-=Math.PI/2;
     model.updateMatrixWorld(true);
+    bounds=new THREE.Box3().setFromObject(model);
+    size=bounds.getSize(new THREE.Vector3());
+    const height=Math.max(.001,size.y),ratio=targetHeight/height;
+    const center=bounds.getCenter(new THREE.Vector3());
+    model.scale.copy(model.scale).multiplyScalar(ratio);
+    model.position.sub(center).multiplyScalar(ratio);
+    model.updateMatrixWorld(true);
+    const fittedBounds=new THREE.Box3().setFromObject(model);
+    const fittedSize=fittedBounds.getSize(new THREE.Vector3());
+    const fittedCenter=fittedBounds.getCenter(new THREE.Vector3());
+    return {height:fittedSize.y,width:fittedSize.x,depth:fittedSize.z,minY:fittedBounds.min.y,centerY:fittedCenter.y};
   }
   function applyExternalRigAppearance(rig){
     if(!rig?.externalModel)return;
@@ -361,7 +369,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
       const [gltf,{cloneSkeleton}]=await Promise.all([getCharacterAsset(skin),getGLTFLoaderBundle()]);
       if(rig.externalLoadToken!==token)return;
       const model=cloneSkeleton(gltf.scene);
-      normalizeCharacterModel(model,kind==='lobby'?2.42:1.98);
+      const fitted=normalizeCharacterModel(model,kind==='lobby'?2.42:1.98);
       model.traverse(object=>{
         if(object.isMesh){
           object.userData.sawExternalCharacter=true;
@@ -392,6 +400,7 @@ import * as THREE from 'https://unpkg.com/three@0.164.1/build/three.module.js';
       if(rig.externalIdleAction){rig.externalActiveAction=rig.externalIdleAction;rig.externalIdleAction.play();}
       addExternalFlashlight(rig);applyExternalRigAppearance(rig);
       document.body.dataset[kind+'Character']='high-detail';
+      document.body.dataset[kind+'CharacterHeight']=fitted.height.toFixed(3);
       document.body.dataset.characterAsset=skin;
     }catch(error){
       if(rig.externalLoadToken!==token)return;
