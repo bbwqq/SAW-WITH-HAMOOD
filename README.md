@@ -6,7 +6,7 @@
 
 ## Current build
 
-This branch is a rebuild of the previous SAW WITH HAMOOD browser prototype. The new entry point is `index.html`; the old game engine has been removed from this branch.
+This repository now contains the THE BLACK NIGHT rebuild of the previous SAW WITH HAMOOD browser prototype. The new entry point is `index.html`; the previous game engine files have been removed from `main`.
 
 ### Included in this vertical-slice build
 
