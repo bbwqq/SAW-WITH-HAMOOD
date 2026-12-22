@@ -10,7 +10,9 @@ on:
       - 'src/blacknight.js'
       - 'server/**'
       - 'scripts/blacknight-browser-smoke.cjs'
-      - 'render.yaml'
+      - 'server/Dockerfile'
+      - 'docker-compose.yml'
+      - 'README.md'
       - '.github/workflows/blacknight-checks.yml'
   pull_request:
     branches:
